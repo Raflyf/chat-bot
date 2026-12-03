@@ -314,6 +314,9 @@ async function tanganiPerintahModeGrupWa(
 // 'connection.update' di bawah.
 const MAX_RECONNECT = 8;
 const MAX_UNPAIRED_RECONNECT = 2;
+const MAX_REJECT_RECONNECT = 3;
+const OUTBOUND_MIN_GAP_MS = 900;
+const OUTBOUND_MAX_JITTER_MS = 700;
 const STANDBY_POLL_INTERVAL_MS = 30_000;
 const DEBOUNCED_SESSION_SYNC_MS = 12_000;
 let reconnectTimer: NodeJS.Timeout | null = null;
@@ -693,9 +696,96 @@ async function resolveParticipantId(
   return participant.replace(/@.*$/, '');
 }
 
+let outboundSendQueue: Promise<unknown> = Promise.resolve();
+let lastOutboundSentAtMs = 0;
+
+/** Reset status antrean throttle outbound (khusus isolasi unit test). */
+export function resetBaileysOutboundThrottleUntukTest(): void {
+  outboundSendQueue = Promise.resolve();
+  lastOutboundSentAtMs = 0;
+}
+
+/** Hitung jeda tunggu sebelum pengiriman Baileys berikutnya agar pola kirim natural dan tidak burst. */
+export function calculateBaileysOutboundDelayMs(
+  nowMs: number,
+  lastSentMs: number,
+  minGapMs = OUTBOUND_MIN_GAP_MS,
+  jitterMs = 0,
+): number {
+  if (lastSentMs <= 0) return 0;
+  const elapsed = Math.max(0, nowMs - lastSentMs);
+  const targetGap = Math.max(0, minGapMs) + Math.max(0, jitterMs);
+  return Math.max(0, targetGap - elapsed);
+}
+
+/**
+ * Antrekan seluruh pengiriman pesan/VN/stiker Baileys secara berurutan dengan jeda alami
+ * (`~900-1600ms` antar pesan) supaya pengingat berbarengan atau balasan cepat tidak memicu deteksi spam WA.
+ */
+export function runWithBaileysOutboundThrottle<T>(
+  task: () => Promise<T>,
+  opts?: {
+    minGapMs?: number;
+    maxJitterMs?: number;
+    sleepImpl?: (ms: number) => Promise<void>;
+    nowFn?: () => number;
+    randomFn?: () => number;
+  },
+): Promise<T> {
+  const minGapMs = opts?.minGapMs ?? OUTBOUND_MIN_GAP_MS;
+  const maxJitterMs = opts?.maxJitterMs ?? OUTBOUND_MAX_JITTER_MS;
+  const sleepImpl = opts?.sleepImpl ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const nowFn = opts?.nowFn ?? (() => Date.now());
+  const randomFn = opts?.randomFn ?? Math.random;
+
+  const nextTask = outboundSendQueue.catch(() => undefined).then(async () => {
+    const jitter = maxJitterMs > 0 ? Math.floor(randomFn() * (maxJitterMs + 1)) : 0;
+    const waitMs = calculateBaileysOutboundDelayMs(nowFn(), lastOutboundSentAtMs, minGapMs, jitter);
+    if (waitMs > 0) {
+      await sleepImpl(waitMs);
+    }
+    try {
+      return await task();
+    } finally {
+      lastOutboundSentAtMs = nowFn();
+    }
+  });
+  outboundSendQueue = nextTask;
+  return nextTask;
+}
+
+/**
+ * Tentukan batas retry & jeda reconnect berdasarkan status code & status pairing
+ * (berhenti lebih cepat pada `405`/`403` dan sesi belum paired agar tidak membanjiri server WA).
+ */
+export function decideBaileysReconnectPolicy(opts: {
+  statusCode?: number;
+  isPairedNow: boolean;
+  reconnectCount: number;
+}): {
+  maxRetry: number;
+  delayMs: number;
+  isServerReject: boolean;
+  shouldAlertOwner: boolean;
+} {
+  const code = opts.statusCode;
+  const isServerReject = code === 405 || code === 403;
+  const maxRetry = isServerReject
+    ? MAX_REJECT_RECONNECT
+    : opts.isPairedNow
+      ? MAX_RECONNECT
+      : MAX_UNPAIRED_RECONNECT;
+  const step = Math.max(1, opts.reconnectCount);
+  const baseMs = isServerReject ? 15_000 : 3_000;
+  const delayMs = Math.min(baseMs * 2 ** (step - 1), 60_000);
+  const shouldAlertOwner = isServerReject && opts.reconnectCount > maxRetry;
+  return { maxRetry, delayMs, isServerReject, shouldAlertOwner };
+}
+
 /**
  * Mengirim pesan teks ke WhatsApp dengan pemecahan cerdas
- * jika panjang pesan melebihi limit 4000 karakter menggunakan splitMessageSmart.
+ * jika panjang pesan melebihi limit 4000 karakter menggunakan splitMessageSmart,
+ * diserialkan melalui global outbound throttle.
  */
 export async function sendWhatsAppMessageSafe(
   sock: WASocket,
@@ -720,13 +810,10 @@ export async function sendWhatsAppMessageSafe(
         ? ({ quoted: quotedMsg } as Parameters<typeof sock.sendMessage>[2])
         : undefined;
     try {
-      await sock.sendMessage(jid, { text: chunk }, sendOptions);
+      await runWithBaileysOutboundThrottle(() => sock.sendMessage(jid, { text: chunk }, sendOptions));
     } catch (err) {
       console.error('[whatsapp] Gagal kirim pesan:', String((err as Error)?.message ?? err));
       semuaBerhasil = false;
-    }
-    if (chunks.length > 1) {
-      await new Promise((r) => setTimeout(r, 200));
     }
   }
 
@@ -751,15 +838,17 @@ export async function sendWhatsAppVoiceNoteSafe(
     const sendOptions = quotedMsg
       ? ({ quoted: quotedMsg } as Parameters<typeof sock.sendMessage>[2])
       : undefined;
-    await sock.sendMessage(
-      jid,
-      {
-        audio: vn.buffer,
-        mimetype: vn.mimetype,
-        ptt: true,
-        seconds: vn.durationSec,
-      },
-      sendOptions,
+    await runWithBaileysOutboundThrottle(() =>
+      sock.sendMessage(
+        jid,
+        {
+          audio: vn.buffer,
+          mimetype: vn.mimetype,
+          ptt: true,
+          seconds: vn.durationSec,
+        },
+        sendOptions,
+      ),
     );
     void catatHasilKirimWa(true);
     return true;
@@ -781,7 +870,7 @@ export async function sendWhatsAppStickerSafe(
   try {
     const buf = await fetchStickerBuffer(emoji);
     if (!buf) return false;
-    await sock.sendMessage(jid, { sticker: buf });
+    await runWithBaileysOutboundThrottle(() => sock.sendMessage(jid, { sticker: buf }));
     return true;
   } catch (err) {
     console.warn('[whatsapp] Gagal kirim stiker balasan:', err);
@@ -982,6 +1071,7 @@ export async function startWhatsApp(): Promise<void> {
     auth: state,
     logger,
     printQRInTerminal: false,
+    markOnlineOnConnect: false,
     defaultQueryTimeoutMs: 60000,
   });
   currentConnectingSock = sock;
@@ -1103,15 +1193,32 @@ export async function startWhatsApp(): Promise<void> {
           }
         }
       } else if (shouldReconnect) {
-        // ── PERBAIKAN AUDIT 14 Okt 2026 ──
+        // ── PERBAIKAN AUDIT 14 Okt 2026 + proteksi anti-ban 03 Des 2026 ──
         if (reconnectTimer) clearTimeout(reconnectTimer);
         reconnectCount += 1;
         const isPairedNow = hasPairedWhatsAppAccount(state.creds);
-        const maxRetry = isPairedNow ? MAX_RECONNECT : MAX_UNPAIRED_RECONNECT;
-        if (reconnectCount > maxRetry) {
+        const policy = decideBaileysReconnectPolicy({
+          statusCode,
+          isPairedNow,
+          reconnectCount,
+        });
+        if (reconnectCount > policy.maxRetry) {
           console.error(
-            `[whatsapp] Gagal menyambung ulang ${maxRetry}x (${isPairedNow ? 'terpairing' : 'belum paired'}). Berhenti mencoba otomatis agar tidak memicu pembatasan WhatsApp.`,
+            `[whatsapp] Gagal menyambung ulang ${policy.maxRetry}x (${isPairedNow ? 'terpairing' : 'belum paired'}, status: ${statusCode ?? '-'}). Berhenti mencoba otomatis agar tidak memicu pembatasan WhatsApp.`,
           );
+          if (policy.shouldAlertOwner) {
+            const waktuWib = formatWaktuWib(Date.now());
+            const modeLabel = process.argv.includes('--from-watchdog') || isStandbyBackupMode()
+              ? 'Standby Laptop'
+              : 'Primary VPS';
+            const pesanAlert =
+              `<b>[WA BAILEYS STOP DINI - STATUS ${escapeHtml(String(statusCode ?? '-'))}]</b>\n` +
+              `Mode: <code>${escapeHtml(modeLabel)}</code>\n` +
+              `Nomor: <code>${escapeHtml(String(config.whatsappPhoneNumber ?? '').trim() || '-')}</code>\n` +
+              `Waktu: ${escapeHtml(waktuWib)}\n` +
+              `Bot dihentikan otomatis sesudah ${policy.maxRetry}x ditolak server agar nomor tidak kena rate-limit/ban.`;
+            await kirimNotifTelegramPemilik(pesanAlert).catch(() => false);
+          }
           try {
             sock.ev.removeAllListeners('connection.update');
             sock.ev.removeAllListeners('creds.update');
@@ -1137,11 +1244,10 @@ export async function startWhatsApp(): Promise<void> {
         } catch {
           // abaikan: socket mungkin sudah mati
         }
-        const jeda = Math.min(3000 * 2 ** (reconnectCount - 1), 60_000);
-        console.log(`[whatsapp] Menyambung ulang dalam ${jeda / 1000} detik... (${reconnectCount}/${maxRetry})`);
+        console.log(`[whatsapp] Menyambung ulang dalam ${policy.delayMs / 1000} detik... (${reconnectCount}/${policy.maxRetry})`);
         reconnectTimer = setTimeout(() => {
           void startWhatsApp();
-        }, jeda);
+        }, policy.delayMs);
       } else if (isLoggedOut) {
         console.warn('[whatsapp] Sesi logout permanen oleh pengguna. Membersihkan sesi Supabase dan direktori lokal...');
         try {

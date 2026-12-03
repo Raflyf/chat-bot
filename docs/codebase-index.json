@@ -2152,7 +2152,7 @@
  },
  {
   "path": "src/whatsapp_baileys.ts",
-  "lines": 2606,
+  "lines": 2712,
   "kind": "src",
   "exports": [
    "iface BaileysGroupTargetInfo",
@@ -2170,6 +2170,10 @@
    "fn startStandbyCoordinator",
    "fn extractPnDigits",
    "fn resolveBaileysSenderNumber",
+   "fn resetBaileysOutboundThrottleUntukTest",
+   "fn calculateBaileysOutboundDelayMs",
+   "fn runWithBaileysOutboundThrottle",
+   "fn decideBaileysReconnectPolicy",
    "fn sendWhatsAppMessageSafe",
    "fn sendWhatsAppVoiceNoteSafe",
    "fn sendWhatsAppStickerSafe",
@@ -2537,7 +2541,7 @@
  },
  {
   "path": "tests/baileys-lid-dan-stiker.test.mjs",
-  "lines": 211,
+  "lines": 280,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -2558,7 +2562,9 @@
    "shouldRequestPairingCode tidak memicu pairing ulang saat fase restart 515 (account terisi walau registered false)",
    "isIncompletePairingCreds mendeteksi sisa requestPairingCode yang gagal tanpa menandai akun valid",
    "bangunPesanLogoutWaHtml menyertakan status 401, info aman HTML-escaped, dan perintah restart",
-   "resolveLatestWaVersion memilih versi terbaru yang valid dan fallback aman dari 405"
+   "resolveLatestWaVersion memilih versi terbaru yang valid dan fallback aman dari 405",
+   "runWithBaileysOutboundThrottle menyerikan pengiriman dan memberi jeda alami antar pesan",
+   "decideBaileysReconnectPolicy berhenti cepat dan alert owner pada penolakan 405/403"
   ]
  },
  {

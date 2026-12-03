@@ -5,12 +5,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bangunPesanLogoutWaHtml,
+  calculateBaileysOutboundDelayMs,
+  decideBaileysReconnectPolicy,
   extractPnDigits,
   hasPairedWhatsAppAccount,
   invalidateCachedWaVersion,
   isIncompletePairingCreds,
+  resetBaileysOutboundThrottleUntukTest,
   resolveBaileysSenderNumber,
   resolveLatestWaVersion,
+  runWithBaileysOutboundThrottle,
   shouldRequestPairingCode,
 } from '../src/whatsapp_baileys.js';
 import { sanitizeAssistantOutput, systemPrompt } from '../src/skills.js';
@@ -207,4 +211,69 @@ test('resolveLatestWaVersion memilih versi terbaru yang valid dan fallback aman 
   });
   assert.ok(res3.version[2] >= 1056491763);
   assert.equal(res3.source, 'fallback');
+});
+
+test('runWithBaileysOutboundThrottle menyerikan pengiriman dan memberi jeda alami antar pesan', async () => {
+  resetBaileysOutboundThrottleUntukTest();
+  assert.equal(calculateBaileysOutboundDelayMs(1000, 0, 900, 200), 0);
+  assert.equal(calculateBaileysOutboundDelayMs(1300, 1000, 900, 200), 800);
+  assert.equal(calculateBaileysOutboundDelayMs(2500, 1000, 900, 200), 0);
+
+  let fakeNow = 1000;
+  const sleeps = [];
+  const order = [];
+  await Promise.all([
+    runWithBaileysOutboundThrottle(
+      async () => {
+        order.push('a');
+        return 'ok-a';
+      },
+      {
+        minGapMs: 900,
+        maxJitterMs: 400,
+        nowFn: () => fakeNow,
+        randomFn: () => 0.5, // jitter 200ms
+        sleepImpl: async (ms) => {
+          sleeps.push(ms);
+          fakeNow += ms;
+        },
+      },
+    ),
+    runWithBaileysOutboundThrottle(
+      async () => {
+        order.push('b');
+        return 'ok-b';
+      },
+      {
+        minGapMs: 900,
+        maxJitterMs: 400,
+        nowFn: () => fakeNow,
+        randomFn: () => 0.5,
+        sleepImpl: async (ms) => {
+          sleeps.push(ms);
+          fakeNow += ms;
+        },
+      },
+    ),
+  ]);
+
+  assert.deepEqual(order, ['a', 'b']);
+  assert.deepEqual(sleeps, [1100]);
+  resetBaileysOutboundThrottleUntukTest();
+});
+
+test('decideBaileysReconnectPolicy berhenti cepat dan alert owner pada penolakan 405/403', () => {
+  const reject1 = decideBaileysReconnectPolicy({ statusCode: 405, isPairedNow: true, reconnectCount: 1 });
+  assert.equal(reject1.maxRetry, 3);
+  assert.equal(reject1.delayMs, 15_000);
+  assert.equal(reject1.isServerReject, true);
+  assert.equal(reject1.shouldAlertOwner, false);
+
+  const rejectStop = decideBaileysReconnectPolicy({ statusCode: 403, isPairedNow: true, reconnectCount: 4 });
+  assert.equal(rejectStop.shouldAlertOwner, true);
+
+  const unpaired = decideBaileysReconnectPolicy({ statusCode: 408, isPairedNow: false, reconnectCount: 2 });
+  assert.equal(unpaired.maxRetry, 2);
+  assert.equal(unpaired.delayMs, 6_000);
+  assert.equal(unpaired.shouldAlertOwner, false);
 });
