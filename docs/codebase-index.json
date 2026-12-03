@@ -2152,7 +2152,7 @@
  },
  {
   "path": "src/whatsapp_baileys.ts",
-  "lines": 2581,
+  "lines": 2606,
   "kind": "src",
   "exports": [
    "iface BaileysGroupTargetInfo",

@@ -313,6 +313,7 @@ async function tanganiPerintahModeGrupWa(
 // disconnect persisten, dan socket lama menumpuk (leak). Lihat blok
 // 'connection.update' di bawah.
 const MAX_RECONNECT = 8;
+const MAX_UNPAIRED_RECONNECT = 2;
 const STANDBY_POLL_INTERVAL_MS = 30_000;
 const DEBOUNCED_SESSION_SYNC_MS = 12_000;
 let reconnectTimer: NodeJS.Timeout | null = null;
@@ -1105,13 +1106,26 @@ export async function startWhatsApp(): Promise<void> {
         // ── PERBAIKAN AUDIT 14 Okt 2026 ──
         if (reconnectTimer) clearTimeout(reconnectTimer);
         reconnectCount += 1;
-        if (reconnectCount > MAX_RECONNECT) {
+        const isPairedNow = hasPairedWhatsAppAccount(state.creds);
+        const maxRetry = isPairedNow ? MAX_RECONNECT : MAX_UNPAIRED_RECONNECT;
+        if (reconnectCount > maxRetry) {
           console.error(
-            `[whatsapp] Gagal menyambung ulang ${MAX_RECONNECT}x. Berhenti mencoba otomatis — restart bot untuk mencoba lagi.`,
+            `[whatsapp] Gagal menyambung ulang ${maxRetry}x (${isPairedNow ? 'terpairing' : 'belum paired'}). Berhenti mencoba otomatis agar tidak memicu pembatasan WhatsApp.`,
           );
+          try {
+            sock.ev.removeAllListeners('connection.update');
+            sock.ev.removeAllListeners('creds.update');
+            sock.ev.removeAllListeners('messages.upsert');
+            sock.end(undefined);
+          } catch {
+            // abaikan: socket mungkin sudah mati
+          }
+          if (process.argv[1]?.includes('whatsapp_baileys')) {
+            process.exit(0);
+          }
           return;
         }
-        if (hasPairedWhatsAppAccount(state.creds)) {
+        if (isPairedNow) {
           await saveCreds().catch(() => {});
         }
         // Tutup socket lama supaya tidak menumpuk (best-effort).
@@ -1124,12 +1138,20 @@ export async function startWhatsApp(): Promise<void> {
           // abaikan: socket mungkin sudah mati
         }
         const jeda = Math.min(3000 * 2 ** (reconnectCount - 1), 60_000);
-        console.log(`[whatsapp] Menyambung ulang dalam ${jeda / 1000} detik... (${reconnectCount}/${MAX_RECONNECT})`);
+        console.log(`[whatsapp] Menyambung ulang dalam ${jeda / 1000} detik... (${reconnectCount}/${maxRetry})`);
         reconnectTimer = setTimeout(() => {
           void startWhatsApp();
         }, jeda);
       } else if (isLoggedOut) {
         console.warn('[whatsapp] Sesi logout permanen oleh pengguna. Membersihkan sesi Supabase dan direktori lokal...');
+        try {
+          sock.ev.removeAllListeners('connection.update');
+          sock.ev.removeAllListeners('creds.update');
+          sock.ev.removeAllListeners('messages.upsert');
+          sock.end(undefined);
+        } catch {
+          // abaikan
+        }
         await clearSessionInSupabase();
         try {
           fs.rmSync(sessionDir, { recursive: true, force: true });
@@ -1154,7 +1176,10 @@ export async function startWhatsApp(): Promise<void> {
         if (terkirim) {
           console.log('[whatsapp] Notifikasi logout WA (status 401) berhasil dikirim ke Telegram pemilik.');
         }
-        console.log('[whatsapp] Sesi telah direset. Silakan restart bot untuk scan QR atau pairing baru.');
+        console.log('[whatsapp] Sesi telah direset. Silakan restart bot secara manual untuk scan QR atau pairing baru.');
+        if (process.argv[1]?.includes('whatsapp_baileys')) {
+          process.exit(0);
+        }
       }
     }
   });
