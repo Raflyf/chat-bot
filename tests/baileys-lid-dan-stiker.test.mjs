@@ -7,8 +7,10 @@ import {
   bangunPesanLogoutWaHtml,
   extractPnDigits,
   hasPairedWhatsAppAccount,
+  invalidateCachedWaVersion,
   isIncompletePairingCreds,
   resolveBaileysSenderNumber,
+  resolveLatestWaVersion,
   shouldRequestPairingCode,
 } from '../src/whatsapp_baileys.js';
 import { sanitizeAssistantOutput, systemPrompt } from '../src/skills.js';
@@ -175,4 +177,34 @@ test('bangunPesanLogoutWaHtml menyertakan status 401, info aman HTML-escaped, da
   assert.ok(html.includes('Primary VPS'));
   assert.ok(html.includes('&lt;script&gt;Logout&lt;/script&gt; &amp; token expired'));
   assert.ok(html.includes('sudo systemctl restart freeaibot-wa'));
+});
+
+test('resolveLatestWaVersion memilih versi terbaru yang valid dan fallback aman dari 405', async () => {
+  invalidateCachedWaVersion();
+
+  // Jika waWeb gagal (isLatest false) dan fetchBaileys sukses -> pilih fetchBaileys
+  const res1 = await resolveLatestWaVersion({
+    bypassCache: true,
+    fetchWaWeb: async () => ({ version: [2, 3000, 1043857760], isLatest: false }),
+    fetchBaileys: async () => ({ version: [2, 3000, 1056491763], isLatest: true }),
+  });
+  assert.deepEqual(res1.version, [2, 3000, 1056491763]);
+  assert.equal(res1.source, 'wa_web_or_baileys');
+
+  // Jika keduanya isLatest -> pilih revisi tertinggi
+  const res2 = await resolveLatestWaVersion({
+    bypassCache: true,
+    fetchWaWeb: async () => ({ version: [2, 3000, 1057000000], isLatest: true }),
+    fetchBaileys: async () => ({ version: [2, 3000, 1056491763], isLatest: true }),
+  });
+  assert.deepEqual(res2.version, [2, 3000, 1057000000]);
+
+  // Jika keduanya gagal/error -> fallback aman (bukan versi lawas 1043857760)
+  const res3 = await resolveLatestWaVersion({
+    bypassCache: true,
+    fetchWaWeb: async () => { throw new Error('ETIMEDOUT'); },
+    fetchBaileys: async () => ({ version: [2, 3000, 1043857760], isLatest: false }),
+  });
+  assert.ok(res3.version[2] >= 1056491763);
+  assert.equal(res3.source, 'fallback');
 });

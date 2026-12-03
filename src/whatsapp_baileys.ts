@@ -8,6 +8,9 @@ import {
   useMultiFileAuthState,
   DisconnectReason,
   downloadMediaMessage,
+  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
+  type WAVersion,
   type WASocket,
   type WAMessage,
 } from '@whiskeysockets/baileys';
@@ -865,6 +868,76 @@ function readLocalCredsRaw(): MinimalPairingCreds | null {
   }
 }
 
+const FALLBACK_WA_VERSION: WAVersion = [2, 3000, 1056491763];
+const WA_VERSION_CACHE_TTL_MS = 6 * 3600_000;
+
+let cachedWaVersion: { version: WAVersion; fetchedAt: number } | null = null;
+
+export function invalidateCachedWaVersion(): void {
+  cachedWaVersion = null;
+}
+
+function compareWaVersions(a: WAVersion, b: WAVersion): number {
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) - (b[i] ?? 0);
+  }
+  return 0;
+}
+
+function isValidWaVersion(v: unknown): v is WAVersion {
+  return (
+    Array.isArray(v) &&
+    v.length === 3 &&
+    v.every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0)
+  );
+}
+
+/**
+ * Ambil versi WhatsApp Web terbaru secara dinamis agar tidak ditolak server (`status: 405`)
+ * ketika Meta menghentikan versi bawaan `@whiskeysockets/baileys`.
+ */
+export async function resolveLatestWaVersion(deps?: {
+  fetchWaWeb?: () => Promise<{ version?: unknown; isLatest?: boolean }>;
+  fetchBaileys?: () => Promise<{ version?: unknown; isLatest?: boolean }>;
+  nowMs?: number;
+  bypassCache?: boolean;
+}): Promise<{ version: WAVersion; source: 'cache' | 'wa_web_or_baileys' | 'fallback' }> {
+  const nowMs = deps?.nowMs ?? Date.now();
+  if (!deps?.bypassCache && cachedWaVersion && nowMs - cachedWaVersion.fetchedAt < WA_VERSION_CACHE_TTL_MS) {
+    return { version: cachedWaVersion.version, source: 'cache' };
+  }
+
+  const withTimeout = <T>(p: Promise<T>, ms = 6000): Promise<T | null> =>
+    Promise.race([
+      p.catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+    ]);
+
+  const fetchWaWeb = deps?.fetchWaWeb ?? (() => fetchLatestWaWebVersion({ signal: AbortSignal.timeout(6000) }));
+  const fetchBaileys = deps?.fetchBaileys ?? (() => fetchLatestBaileysVersion());
+
+  const [waRes, baileysRes] = await Promise.all([
+    withTimeout(fetchWaWeb()),
+    withTimeout(fetchBaileys()),
+  ]);
+
+  const candidates: WAVersion[] = [];
+  for (const res of [waRes, baileysRes]) {
+    if (res?.isLatest && isValidWaVersion(res.version)) {
+      candidates.push(res.version);
+    }
+  }
+
+  if (candidates.length > 0) {
+    candidates.sort((a, b) => compareWaVersions(b, a));
+    const chosen = candidates[0];
+    if (!deps?.bypassCache) cachedWaVersion = { version: chosen, fetchedAt: nowMs };
+    return { version: chosen, source: 'wa_web_or_baileys' };
+  }
+
+  return { version: FALLBACK_WA_VERSION, source: 'fallback' };
+}
+
 /**
  * Memulai instance WhatsApp Multi-Device Baileys dengan persistensi sesi ke Supabase.
  */
@@ -900,8 +973,11 @@ export async function startWhatsApp(): Promise<void> {
   }
 
   const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
+  const { version: waVersion, source: waVersionSource } = await resolveLatestWaVersion();
+  console.log(`[whatsapp] Memakai versi WA Web [${waVersion.join(', ')}] (sumber: ${waVersionSource}).`);
 
   const sock = makeWASocket({
+    version: waVersion,
     auth: state,
     logger,
     printQRInTerminal: false,
@@ -994,6 +1070,9 @@ export async function startWhatsApp(): Promise<void> {
       if (activeSock === sock) activeSock = null;
       if (currentConnectingSock === sock) currentConnectingSock = null;
       const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number } })?.output?.statusCode;
+      if (statusCode === 405) {
+        invalidateCachedWaVersion();
+      }
       const isLoggedOut = statusCode === DisconnectReason.loggedOut;
       const isReplaced = statusCode === DisconnectReason.connectionReplaced || statusCode === 440;
       const shouldReconnect = !isLoggedOut && !isReplaced && !standbyYieldInProgress;

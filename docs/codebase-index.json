@@ -2152,7 +2152,7 @@
  },
  {
   "path": "src/whatsapp_baileys.ts",
-  "lines": 2503,
+  "lines": 2581,
   "kind": "src",
   "exports": [
    "iface BaileysGroupTargetInfo",
@@ -2178,6 +2178,8 @@
    "fn shouldRequestPairingCode",
    "fn bangunPesanLogoutWaHtml",
    "fn isIncompletePairingCreds",
+   "fn invalidateCachedWaVersion",
+   "fn resolveLatestWaVersion",
    "fn startWhatsApp"
   ],
   "imports": [
@@ -2535,7 +2537,7 @@
  },
  {
   "path": "tests/baileys-lid-dan-stiker.test.mjs",
-  "lines": 179,
+  "lines": 211,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -2555,7 +2557,8 @@
    "buangBocorInstruksi membersihkan janji meta kaku ala bot CS",
    "shouldRequestPairingCode tidak memicu pairing ulang saat fase restart 515 (account terisi walau registered false)",
    "isIncompletePairingCreds mendeteksi sisa requestPairingCode yang gagal tanpa menandai akun valid",
-   "bangunPesanLogoutWaHtml menyertakan status 401, info aman HTML-escaped, dan perintah restart"
+   "bangunPesanLogoutWaHtml menyertakan status 401, info aman HTML-escaped, dan perintah restart",
+   "resolveLatestWaVersion memilih versi terbaru yang valid dan fallback aman dari 405"
   ]
  },
  {
