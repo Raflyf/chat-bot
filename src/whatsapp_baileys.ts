@@ -340,12 +340,21 @@ function baileysJidDariChatId(chatId: string): string {
   return `${nomorWhatsApp(raw)}@s.whatsapp.net`;
 }
 
+const BAILEYS_REMINDER_WARMUP_MS = 45_000;
+const BAILEYS_PROACTIVE_GAP_MS = 3_500;
+
 async function jalankanCekPengingatBaileys(label: string): Promise<void> {
   if (!activeSock || checkingReminders) return;
   checkingReminders = true;
+  let sentInBatch = 0;
   try {
     await checkDueReminders(async (chatId, text) => {
       if (!activeSock) return false;
+      if (sentInBatch > 0) {
+        await new Promise((r) => setTimeout(r, BAILEYS_PROACTIVE_GAP_MS));
+        if (!activeSock) return false;
+      }
+      sentInBatch += 1;
       const jid = baileysJidDariChatId(String(chatId));
       return await sendWhatsAppMessageSafe(activeSock, jid, text);
     }, 'whatsapp', { channelFilter: 'baileys_only', allowWait: false });
@@ -357,21 +366,19 @@ async function jalankanCekPengingatBaileys(label: string): Promise<void> {
 }
 
 /**
- * Worker pengingat Baileys: mengecek pengingat jatuh tempo setiap 10 detik
- * dan mengirimkannya langsung dari nomor WhatsApp Baileys.
+ * Worker pengingat Baileys: menunggu fase warmup setelah tersambung agar sinkronisasi kunci
+ * awal WhatsApp selesai tuntas sebelum mengirim pengingat proaktif, lalu cek tiap 10 detik.
  */
-export function startBaileysReminderWorker(): void {
+export function startBaileysReminderWorker(warmupMs = BAILEYS_REMINDER_WARMUP_MS): void {
   stopBaileysReminderWorker();
-  // Cek cepat pertama kali saat tersambung
   reminderInitTimer = setTimeout(() => {
     reminderInitTimer = null;
     void jalankanCekPengingatBaileys('awal');
-  }, 3_000);
-
-  // Interval berkala setiap 10 detik
-  reminderWorkerTimer = setInterval(() => {
-    void jalankanCekPengingatBaileys('berkala');
-  }, 10_000);
+    if (reminderWorkerTimer) clearInterval(reminderWorkerTimer);
+    reminderWorkerTimer = setInterval(() => {
+      void jalankanCekPengingatBaileys('berkala');
+    }, 10_000);
+  }, warmupMs);
 }
 
 export function stopBaileysReminderWorker(): void {
@@ -1160,14 +1167,29 @@ export async function startWhatsApp(): Promise<void> {
       if (sessionSyncTimer) { clearInterval(sessionSyncTimer); sessionSyncTimer = null; }
       if (activeSock === sock) activeSock = null;
       if (currentConnectingSock === sock) currentConnectingSock = null;
-      const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number } })?.output?.statusCode;
+      const disconnectErr = lastDisconnect?.error as {
+        message?: string;
+        data?: unknown;
+        output?: { statusCode?: number; payload?: unknown };
+      } | undefined;
+      const statusCode = disconnectErr?.output?.statusCode;
       if (statusCode === 405) {
         invalidateCachedWaVersion();
       }
       const isLoggedOut = statusCode === DisconnectReason.loggedOut;
       const isReplaced = statusCode === DisconnectReason.connectionReplaced || statusCode === 440;
       const shouldReconnect = !isLoggedOut && !isReplaced && !standbyYieldInProgress;
-      console.log(`[whatsapp] Koneksi terputus (status: ${statusCode}). Reconnect: ${shouldReconnect}`);
+      const reasonDetail = [
+        disconnectErr?.message,
+        disconnectErr?.data ? JSON.stringify(disconnectErr.data) : '',
+        disconnectErr?.output?.payload ? JSON.stringify(disconnectErr.output.payload) : '',
+      ]
+        .filter(Boolean)
+        .join(' | ')
+        .slice(0, 220);
+      console.log(
+        `[whatsapp] Koneksi terputus (status: ${statusCode}). Reconnect: ${shouldReconnect}${reasonDetail ? ` (${reasonDetail})` : ''}`,
+      );
 
       if (isReplaced || standbyYieldInProgress) {
         if (reconnectTimer) {
@@ -1264,8 +1286,7 @@ export async function startWhatsApp(): Promise<void> {
         } catch (e) {
           console.error('[whatsapp] Gagal menghapus sessionDir lokal:', e);
         }
-        const errorDetail =
-          (lastDisconnect?.error as { message?: string } | undefined)?.message || '';
+        const errorDetail = reasonDetail || disconnectErr?.message || '';
         const modeLabel = process.argv.includes('--from-watchdog') || isStandbyBackupMode()
           ? 'Standby Laptop'
           : 'Primary VPS';
