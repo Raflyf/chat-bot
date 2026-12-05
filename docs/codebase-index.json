@@ -1649,7 +1649,7 @@
  },
  {
   "path": "src/remind.ts",
-  "lines": 924,
+  "lines": 1144,
   "kind": "src",
   "exports": [
    "iface ReminderItem",
@@ -1670,6 +1670,12 @@
    "fn adalahPengingatGrupKadaluarsa",
    "iface OpsiFilterKanalPengingat",
    "fn bolehProsesKanalPengingat",
+   "const BAILEYS_REPLY_WINDOW_MS",
+   "const BAILEYS_NUDGE_LEAD_MS",
+   "const CATATAN_JENDELA_24_JAM_PENGINGAT",
+   "fn resetGerbangJendelaBaileysUntukTest",
+   "fn evaluasiJendelaBaileys",
+   "fn cekNudgeJendelaBaileys",
    "fn checkDueReminders",
    "fn handleRemind",
    "fn startReminderWorker"
@@ -2152,7 +2158,7 @@
  },
  {
   "path": "src/whatsapp_baileys.ts",
-  "lines": 2733,
+  "lines": 2738,
   "kind": "src",
   "exports": [
    "iface BaileysGroupTargetInfo",
@@ -3549,7 +3555,7 @@
  },
  {
   "path": "tests/pengingat-kanal-baileys.test.mjs",
-  "lines": 180,
+  "lines": 223,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -3570,7 +3576,8 @@
    "wiring: Baileys, Cloud, Cron, dan Multi-Hari terpasang konsisten tanpa kebocoran",
    "marker Baileys eksklusif: idempoten, terdeteksi sebagai Baileys & eksklusif, bersih saat di-strip",
    "eksklusif Baileys: telat 1 jam pun TETAP hanya diproses Baileys dan ditolak Cloud API",
-   "jendela 24 jam Meta habis: Cloud API lewati (cegah sukses palsu 131047) dan Baileys langsung ambil alih tepat waktu"
+   "jendela 24 jam Meta habis: Cloud API lewati (cegah sukses palsu 131047) dan Baileys langsung ambil alih tepat waktu",
+   "evaluasiJendelaBaileys menahan nomor >23,5 jam tanpa chat dan memicu nudge sebelum jendela habis"
   ]
  },
  {

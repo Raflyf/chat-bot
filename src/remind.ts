@@ -171,7 +171,11 @@ export async function simpanReminderCerdas(
           ok: true,
           aksi: 'digabung',
           pesan: cleanFinal,
-          keterangan: `Pengingat ini sudah ada (${cleanOld}), sudah saya perbarui, tidak dobel.`,
+          keterangan: tambahCatatanJendela(
+            `Pengingat ini sudah ada (${cleanOld}), sudah saya perbarui, tidak dobel.`,
+            platform,
+            chatId,
+          ),
         };
       }
       // Gagal update -> jatuh ke insert biasa di bawah
@@ -215,13 +219,14 @@ export async function simpanReminderCerdas(
       error = retry.error;
     }
     if (error) return { ok: false, aksi: 'gagal', pesan: cleanNew, keterangan: 'Gagal menyimpan pengingat.' };
+    const ketDasar = palingMirip
+      ? `Pengingat ditambahkan (beda dengan "${bersihkanTeksPengingat(palingMirip.message)}" yang sudah ada).${peringatanBentrok}`
+      : peringatanBentrok.trim();
     return {
       ok: true,
       aksi: 'baru',
       pesan: cleanNew,
-      keterangan: palingMirip
-        ? `Pengingat ditambahkan (beda dengan "${bersihkanTeksPengingat(palingMirip.message)}" yang sudah ada).${peringatanBentrok}`
-        : peringatanBentrok.trim(),
+      keterangan: tambahCatatanJendela(ketDasar, platform, chatId),
     };
   } catch {
     // Fallback: insert langsung (perilaku lama) agar tetap tersimpan.
@@ -232,7 +237,7 @@ export async function simpanReminderCerdas(
       });
       return error
         ? { ok: false, aksi: 'gagal', pesan: cleanMsg, keterangan: 'Gagal menyimpan pengingat.' }
-        : { ok: true, aksi: 'baru', pesan: cleanMsg, keterangan: '' };
+        : { ok: true, aksi: 'baru', pesan: cleanMsg, keterangan: tambahCatatanJendela('', platform, chatId) };
     } catch {
       return { ok: false, aksi: 'gagal', pesan: bersihkanTeksPengingat(message), keterangan: 'Gagal menyimpan pengingat.' };
     }
@@ -398,6 +403,217 @@ async function cekJendelaCloud24JamKadaluarsa(
     }),
   );
   return hasil;
+}
+
+/**
+ * Jendela balasan WhatsApp Baileys (proteksi anti-pembatasan akun, 05 Des 2026).
+ * Pengingat otomatis ke nomor yang tidak chat ke bot lebih dari 23,5 jam terhitung
+ * "memulai chat baru" oleh WhatsApp dan memicu pembatasan akun 6 jam. Karena itu pengingat
+ * Baileys hanya dikirim bila user mengirim pesan ke bot dalam jendela ini.
+ */
+export const BAILEYS_REPLY_WINDOW_MS = META_CLOUD_24H_WINDOW_MS;
+/** Peringatan ke user dikirim saat sisa jendela tinggal sekian (masih di dalam jendela). */
+export const BAILEYS_NUDGE_LEAD_MS = 4 * 60 * 60 * 1000;
+/** Pengingat yang jatuh tempo lebih jauh dari ini tidak bisa dijamin oleh satu pesan user sekarang. */
+const BAILEYS_NUDGE_HORIZON_MS = 23 * 60 * 60 * 1000;
+const BAILEYS_HELD_NOTIFY_INTERVAL_MS = 12 * 60 * 60 * 1000;
+
+export const CATATAN_JENDELA_24_JAM_PENGINGAT =
+  'Supaya pengingat tetap aktif, kirim minimal 1 pesan apa saja ke aku dalam 24 jam ya (aturan WhatsApp agar pesan pengingat tetap bisa masuk).';
+
+const heldBaileysNotifiedAt = new Map<number, number>();
+const nudgeBaileysSentForWindow = new Map<string, number>();
+
+export function resetGerbangJendelaBaileysUntukTest(): void {
+  heldBaileysNotifiedAt.clear();
+  nudgeBaileysSentForWindow.clear();
+}
+
+/**
+ * Evaluasi jendela balasan Baileys untuk satu chat.
+ * - `open`: user mengirim pesan dalam `BAILEYS_REPLY_WINDOW_MS` terakhir.
+ * - `needsNudge`: jendela masih terbuka, sisa waktunya <= `BAILEYS_NUDGE_LEAD_MS`, dan
+ *   pengingat jatuh tempo SESUDAH jendela habis (user perlu mengirim 1 pesan lagi).
+ */
+export function evaluasiJendelaBaileys(
+  lastInboundMs: number | null | undefined,
+  dueMs: number,
+  nowMs: number,
+): { open: boolean; expiresAtMs: number | null; needsNudge: boolean } {
+  if (lastInboundMs == null || !Number.isFinite(lastInboundMs)) {
+    return { open: false, expiresAtMs: null, needsNudge: false };
+  }
+  const expiresAtMs = lastInboundMs + BAILEYS_REPLY_WINDOW_MS;
+  const open = nowMs < expiresAtMs;
+  const needsNudge =
+    open && Number.isFinite(dueMs) && dueMs >= expiresAtMs && expiresAtMs - nowMs <= BAILEYS_NUDGE_LEAD_MS;
+  return { open, expiresAtMs, needsNudge };
+}
+
+function tambahCatatanJendela(keterangan: string, platform: string, chatId: string): string {
+  if (platform !== 'whatsapp' || isGroupChatKey(chatId)) return keterangan;
+  return keterangan ? `${keterangan}\n\n${CATATAN_JENDELA_24_JAM_PENGINGAT}` : CATATAN_JENDELA_24_JAM_PENGINGAT;
+}
+
+/** Waktu pesan masuk (`role='user'`) terakhir per chat Baileys. `null` = tidak ada / error DB (fail-closed). */
+async function ambilPesanMasukTerakhirBaileys(
+  client: NonNullable<ReturnType<typeof db>>,
+  rows: Array<Record<string, unknown>>,
+): Promise<Map<string, number | null>> {
+  const keys = new Set<string>();
+  for (const r of rows) {
+    const p = String((r as { platform?: string }).platform ?? '').toLowerCase();
+    const rawChat = String((r as { chat_id?: string }).chat_id ?? '');
+    if (p === 'telegram' || !rawChat || isGroupChatKey(rawChat)) continue;
+    keys.add(baileysChatKey(rawChat));
+  }
+  const hasil = new Map<string, number | null>();
+  await Promise.all(
+    Array.from(keys).map(async (key) => {
+      try {
+        const { data, error } = await client
+          .from('messages')
+          .select('created_at')
+          .eq('chat_id', key)
+          .eq('role', 'user')
+          .order('created_at', { ascending: false })
+          .limit(1);
+        if (error) {
+          hasil.set(key, null);
+          return;
+        }
+        const ms = data?.[0]?.created_at ? new Date(String(data[0].created_at)).getTime() : NaN;
+        hasil.set(key, Number.isFinite(ms) ? ms : null);
+      } catch {
+        hasil.set(key, null);
+      }
+    }),
+  );
+  return hasil;
+}
+
+async function beritahuPemilikPengingatDitahan(id: number, rawChat: string, message: string): Promise<void> {
+  try {
+    const { kirimNotifTelegramPemilik, escapeHtml } = await import('./vps_monitor.js');
+    const nomor = nomorWhatsApp(rawChat) || rawChat;
+    const isi = bersihkanTeksPengingat(message).slice(0, 80);
+    await kirimNotifTelegramPemilik(
+      `<b>[PENGINGAT BAILEYS DITAHAN]</b>\n` +
+        `Pengingat #${id} untuk <code>${escapeHtml(nomor)}</code> (<code>${escapeHtml(isi)}</code>) tidak dikirim karena ` +
+        `nomor itu tidak chat ke bot lebih dari 23,5 jam. Mengirim otomatis ke nomor seperti ini memicu pembatasan akun WhatsApp.\n` +
+        `Pengingat akan terkirim otomatis begitu nomor itu mengirim 1 pesan ke bot.`,
+    );
+  } catch (err) {
+    console.warn('[remind] gagal memberi tahu pemilik soal pengingat Baileys yang ditahan:', err);
+  }
+}
+
+/**
+ * Gerbang anti-pembatasan: buang dari antrean Baileys pengingat privat ke nomor yang sudah lebih dari
+ * 23,5 jam tidak chat. Barisnya TETAP `pending` dan otomatis terkirim begitu user chat lagi.
+ */
+async function terapkanGerbangJendelaBaileys(
+  client: NonNullable<ReturnType<typeof db>>,
+  rows: Array<Record<string, unknown>>,
+  nowMs: number,
+): Promise<Array<Record<string, unknown>>> {
+  const lastMap = await ambilPesanMasukTerakhirBaileys(client, rows);
+  const boleh: Array<Record<string, unknown>> = [];
+  for (const r of rows) {
+    const row = r as { id?: number; chat_id?: string; message?: string; platform?: string; due_at?: string };
+    const rawChat = String(row.chat_id ?? '');
+    if (String(row.platform ?? '').toLowerCase() === 'telegram' || !rawChat || isGroupChatKey(rawChat)) {
+      boleh.push(r);
+      continue;
+    }
+    const ev = evaluasiJendelaBaileys(
+      lastMap.get(baileysChatKey(rawChat)) ?? null,
+      new Date(String(row.due_at ?? 0)).getTime(),
+      nowMs,
+    );
+    if (ev.open) {
+      boleh.push(r);
+      continue;
+    }
+    if (typeof row.id === 'number') {
+      const terakhir = heldBaileysNotifiedAt.get(row.id) ?? 0;
+      if (nowMs - terakhir > BAILEYS_HELD_NOTIFY_INTERVAL_MS) {
+        heldBaileysNotifiedAt.set(row.id, nowMs);
+        console.log(`[remind] Tahan pengingat Baileys #${row.id} (${rawChat}): di luar jendela 24 jam, menunggu user chat lagi.`);
+        void beritahuPemilikPengingatDitahan(row.id, rawChat, String(row.message ?? ''));
+      }
+    }
+  }
+  return boleh;
+}
+
+function jamWib(ms: number): string {
+  return new Date(ms).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+}
+
+/**
+ * Peringatan ke user pemasang pengingat: bila jendela 24 jamnya akan habis sebelum pengingat berikutnya jatuh
+ * tempo, minta dia mengirim 1 pesan lagi. Dikirim SEKALI per jendela, hanya ke user yang masih di dalam jendela
+ * (jadi bukan memulai chat baru).
+ */
+export async function cekNudgeJendelaBaileys(
+  sendFn: (chatId: string, text: string) => Promise<unknown>,
+  nowMs: number = Date.now(),
+): Promise<number> {
+  const c = db();
+  if (!c) return 0;
+  try {
+    const { data, error } = await c
+      .from('reminders')
+      .select('id, chat_id, message, due_at, platform')
+      .eq('status', 'pending')
+      .gt('due_at', new Date(nowMs).toISOString())
+      .lte('due_at', new Date(nowMs + BAILEYS_NUDGE_HORIZON_MS).toISOString())
+      .order('due_at', { ascending: true })
+      .limit(100);
+    if (error || !data || data.length === 0) return 0;
+
+    const rows = (data as Array<Record<string, unknown>>).filter((r) => {
+      const row = r as { chat_id?: string; message?: string; platform?: string };
+      return (
+        String(row.platform ?? '').toLowerCase() !== 'telegram' &&
+        !isGroupChatKey(row.chat_id) &&
+        adalahPengingatBaileys(String(row.message ?? ''))
+      );
+    });
+    if (rows.length === 0) return 0;
+
+    const lastMap = await ambilPesanMasukTerakhirBaileys(c, rows);
+    const sudahDiproses = new Set<string>();
+    let terkirim = 0;
+    for (const r of rows) {
+      const row = r as { id?: number; chat_id?: string; message?: string; due_at?: string };
+      const rawChat = String(row.chat_id ?? '');
+      const key = baileysChatKey(rawChat);
+      if (sudahDiproses.has(key)) continue;
+      const lastMs = lastMap.get(key) ?? null;
+      const dueMs = new Date(String(row.due_at ?? 0)).getTime();
+      const ev = evaluasiJendelaBaileys(lastMs, dueMs, nowMs);
+      if (!ev.needsNudge || lastMs == null || ev.expiresAtMs == null) continue;
+      sudahDiproses.add(key);
+      if (nudgeBaileysSentForWindow.get(key) === lastMs) continue;
+      nudgeBaileysSentForWindow.set(key, lastMs);
+      const isi = bersihkanTeksPengingat(String(row.message ?? '')).slice(0, 60);
+      const teks =
+        `Pengingat "${isi}" (${jamWib(dueMs)} WIB) nanti jatuh tempo setelah jendela chat 24 jam habis. ` +
+        `Jika ingin pengingat tetap aktif, balas atau kirim minimal 1 pesan apa saja ke aku sebelum jam ${jamWib(ev.expiresAtMs)} WIB ya.`;
+      try {
+        const ok = await sendFn(rawChat, teks);
+        if (ok !== false) terkirim++;
+      } catch (err) {
+        console.warn(`[remind] gagal kirim peringatan jendela 24 jam ke ${rawChat}:`, err);
+      }
+    }
+    return terkirim;
+  } catch (err) {
+    console.warn('[remind] cekNudgeJendelaBaileys gagal:', err);
+    return 0;
+  }
 }
 
 function teksPengingatCadangan(pesan: string): string {
@@ -673,6 +889,10 @@ export async function checkDueReminders(
           return allowed;
         });
         if (data.length === 0) return 0;
+        if (filter === 'baileys_only' && remTable === 'reminders') {
+          data = await terapkanGerbangJendelaBaileys(client, data, nowMs);
+          if (data.length === 0) return 0;
+        }
       }
 
       let processed = 0;

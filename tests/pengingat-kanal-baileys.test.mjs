@@ -10,12 +10,17 @@ import {
   BAILEYS_FALLBACK_KE_CLOUD_MS,
   CLOUD_FALLBACK_KE_BAILEYS_MS,
   META_CLOUD_24H_WINDOW_MS,
+  BAILEYS_REPLY_WINDOW_MS,
+  BAILEYS_NUDGE_LEAD_MS,
+  CATATAN_JENDELA_24_JAM_PENGINGAT,
   tandaiPengingatBaileys,
   tandaiPengingatBaileysEksklusif,
   adalahPengingatBaileys,
   adalahPengingatBaileysEksklusif,
   bersihkanTeksPengingat,
   bolehProsesKanalPengingat,
+  evaluasiJendelaBaileys,
+  resetGerbangJendelaBaileysUntukTest,
 } from '../src/remind.js';
 import { kemiripanPesan } from '../src/reminder-dedup.js';
 
@@ -176,4 +181,42 @@ test('jendela 24 jam Meta habis: Cloud API lewati (cegah sukses palsu 131047) da
   const REMIND = baca('src/remind.ts');
   assert.match(REMIND, /cekJendelaCloud24JamKadaluarsa/);
   assert.match(REMIND, /META_CLOUD_24H_WINDOW_MS/);
+});
+
+test('evaluasiJendelaBaileys menahan nomor >23,5 jam tanpa chat dan memicu nudge sebelum jendela habis', () => {
+  resetGerbangJendelaBaileysUntukTest();
+  const now = Date.UTC(2026, 11, 5, 10, 0, 0);
+
+  // Tidak pernah chat / null -> fail-closed (open: false, tidak kirim dingin)
+  const belumPernah = evaluasiJendelaBaileys(null, now + 60_000, now);
+  assert.equal(belumPernah.open, false);
+  assert.equal(belumPernah.needsNudge, false);
+
+  // Chat terakhir 24 jam lalu (> 23,5 jam) -> jendela tertutup
+  const lewat = evaluasiJendelaBaileys(now - 24 * 3600_000, now + 60_000, now);
+  assert.equal(lewat.open, false);
+  assert.equal(lewat.needsNudge, false);
+
+  // Chat terakhir 2 jam lalu, pengingat 1 jam lagi -> jendela terbuka, belum perlu nudge
+  const aman = evaluasiJendelaBaileys(now - 2 * 3600_000, now + 3600_000, now);
+  assert.equal(aman.open, true);
+  assert.equal(aman.needsNudge, false);
+
+  // Chat terakhir 21 jam lalu (sisa jendela 2,5 jam <= 4 jam), pengingat 5 jam lagi (sesudah jendela habis) -> nudge!
+  const hampirHabis = evaluasiJendelaBaileys(
+    now - (BAILEYS_REPLY_WINDOW_MS - 2.5 * 3600_000),
+    now + 5 * 3600_000,
+    now,
+  );
+  assert.equal(hampirHabis.open, true);
+  assert.equal(hampirHabis.needsNudge, true);
+  assert.ok(BAILEYS_NUDGE_LEAD_MS > 0);
+  assert.ok(CATATAN_JENDELA_24_JAM_PENGINGAT.includes('24 jam'));
+
+  // Wiring check: gerbang Baileys & nudge terpasang di remind.ts dan whatsapp_baileys.ts
+  const REMIND = baca('src/remind.ts');
+  const BAILEYS = baca('src/whatsapp_baileys.ts');
+  assert.match(REMIND, /terapkanGerbangJendelaBaileys/);
+  assert.match(REMIND, /tambahCatatanJendela/);
+  assert.match(BAILEYS, /cekNudgeJendelaBaileys/);
 });

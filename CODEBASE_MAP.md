@@ -20,9 +20,9 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | public | 20 | 11674 |
 | scripts | 18 | 3347 |
 | sql | 28 | 2958 |
-| src | 53 | 40848 |
-| tests | 103 | 11296 |
-| **total** | **233** | **73781** |
+| src | 53 | 41073 |
+| tests | 103 | 11339 |
+| **total** | **233** | **74049** |
 
 ## Titik masuk
 
@@ -73,7 +73,7 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | --- | --- | --- | --- |
 | `src/skills.ts` | 6122 | - | fn bersihkanKlausaMenggantung, fn cleanMathAndNoise, fn userAskedAboutMedia, fn stripMediaNarration, fn adalahReaksiVisualStiker |
 | `src/notes.ts` | 4393 | PENCATATAN PRIBADI, catatan, tugas, keuangan, kebiasaan. KENAPA MODUL INI ADA (permintaan pemilik produk, 04 Okt 2026): "apakah bot nya bisa digunakan untuk mencatat dan mengingat  | type NoteKind, type ExpenseKind, iface NiatTerdeteksi, iface CatatanRingkas, iface TugasRingkas |
-| `src/whatsapp_baileys.ts` | 2733 | - | iface BaileysGroupTargetInfo, fn unwrapBaileysMessage, fn deteksiTargetBotBaileys, fn startBaileysReminderWorker, fn stopBaileysReminderWorker |
+| `src/whatsapp_baileys.ts` | 2738 | - | iface BaileysGroupTargetInfo, fn unwrapBaileysMessage, fn deteksiTargetBotBaileys, fn startBaileysReminderWorker, fn stopBaileysReminderWorker |
 | `src/providers.ts` | 2252 | - | fn getOrderedKeys, iface TextPart, iface ImagePart, type ContentPart, iface ChatMsg |
 | `src/web.ts` | 2220 | Mesin Pencari & Penjelajah Web Bebas Real-Time 2026 (Zero-API-Key) Menggabungkan Google News Global & ID, Bing News, Hacker News, Wikipedia (ID/EN), arXiv, serta Deep Webpage Scrap | fn isSafePublicUrl, fn fetchAmanSsrf, fn cleanStr, fn decodeBingUrl, fn isJunkArticle |
 | `src/baileys_backup_web.ts` | 1790 | BAILEYS BACKUP WEB & CLOUD SYNC SERVICE Menyediakan kontrol web penuh untuk Baileys Backup (status VPS InstaBox, telemetri failover laptop Windows, Resume/Start VPS, dan sinkronisa | const BAILEYS_BACKUP_CLOUD_FILENAME, const BAILEYS_BACKUP_DESKTOP_FILENAME, const DESKTOP_HEARTBEAT_TTL_SECS, const BAILEYS_BACKUP_RELEASE_URL, type VpsAvailability |
@@ -84,8 +84,8 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/admin_auth.ts` | 1334 | - | iface AdminAuthConfig, fn hashValue, fn isScryptHash, fn verifyPinHash, fn resolveMatchingHash |
 | `api/stats.ts` | 1327 | - | fn getModelCatalog, fn handler |
 | `src/games/engine.ts` | 1275 | MESIN GAME — logika utama semua permainan. Alur: `mulaiGame()` -> state awal -> tiap pesan user lewat `prosesGame()` -> state baru + teks balasan. State disimpan di DB (tabel game_ | iface HasilGame, fn unoMulai, fn unoLangkah, fn capsaMulai, fn capsaKombinasiTerbaik |
+| `src/remind.ts` | 1144 | - | iface ReminderItem, iface HasilSimpanReminder, fn saveReminderToDb, fn simpanReminderCerdas, const BAILEYS_REMINDER_MARKER |
 | `src/local_ai_vps.ts` | 1046 | LOCAL AI VPS (VPS 2) CONTROL & LIVE ROUTING SERVICE Mengelola VPS InstaBox kedua khusus model AI lokal (`llama-server` / Ternary-Bonsai-2): - Status VPS live (GET /v1/machines/{id} | const LOCAL_AI_VPS_STATE_FILENAME, const LOCAL_AI_KEEPALIVE_FILENAME, const LOCAL_AI_KEEPALIVE_LEASE_ID, iface LocalAiVpsCloudState, iface LocalAiVpsView |
-| `src/remind.ts` | 924 | - | iface ReminderItem, iface HasilSimpanReminder, fn saveReminderToDb, fn simpanReminderCerdas, const BAILEYS_REMINDER_MARKER |
 | `src/group_mode.ts` | 728 | ENGINE MODE GRUP BERSAMA — WhatsApp Baileys & Telegram. Mengelola 3 mode per-grup: - 'mention' (default): balas saat @mention, reply pesan bot, kata panggil natural, atau follow-up | type GroupMode, iface GroupModeRecord, type GroupCommandKind, iface GroupEvaluationInput, iface GroupEvaluationResult |
 | `src/vps_keepalive.ts` | 593 | AUTO-PING / ACTIVITY LEASE VPS BAILEYS (ANTI AUTO-PAUSE) InstaBox mem-pause sandbox yang idle selama `autoSuspendAfterSeconds` (free plan: 1800 detik = 30 menit). Endpoint resmi un | const KEEPALIVE_STATE_FILENAME, const KEEPALIVE_LEASE_ID, const MIN_KEEPALIVE_INTERVAL_SECS, const MAX_KEEPALIVE_LEASE_TTL_SECS, type KeepaliveSource |
 | `src/vps_monitor.ts` | 590 | MONITOR LIFECYCLE VPS BAILEYS (PASSIVE & COMPLIANT) Memantau batas runtime maksimum (mis. 120 menit pada InstaBox Free Plan) dan perubahan status VPS (paused/stopped/pulih). Modul  | const STATE_FILENAME, iface InstaboxMachineSnapshot, iface VpsMonitorState, iface VpsMonitorEvent, iface CekLifecycleDeps |
@@ -186,8 +186,8 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/admin_auth.ts` | `src/db.ts`, `src/env.ts` |
 | `api/stats.ts` | `src/admin_auth.ts`, `src/db.ts`, `src/env.ts`, `src/group_db.ts`, `src/limits.ts`, `src/local_ai_vps.ts`, `src/neuron.ts`, `src/providers.ts` |
 | `src/games/engine.ts` | `src/games/cards.ts` |
-| `src/local_ai_vps.ts` | `src/baileys_backup_web.ts`, `src/db.ts`, `src/env.ts`, `src/vps_keepalive.ts`, `src/vps_monitor.ts` |
 | `src/remind.ts` | `src/chat_id.ts`, `src/db.ts`, `src/env.ts`, `src/group_db.ts`, `src/reminder-dedup.ts`, `src/reminder-repeat.ts`, `src/skills.ts`, `src/user-profile.ts`, ... |
+| `src/local_ai_vps.ts` | `src/baileys_backup_web.ts`, `src/db.ts`, `src/env.ts`, `src/vps_keepalive.ts`, `src/vps_monitor.ts` |
 | `src/group_mode.ts` | `src/db.ts`, `src/group_db.ts`, `src/timezone.ts` |
 | `src/vps_keepalive.ts` | `src/db.ts`, `src/env.ts` |
 | `src/vps_monitor.ts` | `src/db.ts`, `src/env.ts` |
@@ -363,7 +363,7 @@ Semua tes offline: `npm test`, atau satu berkas `node --import tsx --test tests/
 | `src/skills.ts` | 6122 |
 | `src/notes.ts` | 4393 |
 | `public/css/console.css` | 3654 |
-| `src/whatsapp_baileys.ts` | 2733 |
+| `src/whatsapp_baileys.ts` | 2738 |
 | `public/js/dashboard.js` | 2542 |
 | `src/providers.ts` | 2252 |
 | `src/web.ts` | 2220 |

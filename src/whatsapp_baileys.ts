@@ -34,7 +34,7 @@ import {
 } from './voice.js';
 import { needsSearch, searchWeb } from './web.js';
 import { resolveTimezoneFromCoords, formatInZone } from './timezone.js';
-import { saveReminderToDb, checkDueReminders, nomorWhatsApp, tandaiPengingatBaileys, tandaiPengingatBaileysEksklusif } from './remind.js';
+import { saveReminderToDb, checkDueReminders, cekNudgeJendelaBaileys, nomorWhatsApp, tandaiPengingatBaileys, tandaiPengingatBaileysEksklusif } from './remind.js';
 // Memisahkan memori chat biasa Baileys (wa_baileys_*) dan grup (wa_baileys_group_*) dari Cloud API (wa_*), sementara data bersama tetap pakai wa_*.
 import { normChatId, baileysChatKey, baileysGroupChatKey, BAILEYS_GROUP_PREFIX } from './chat_id.js';
 // Monitor pengiriman: deteksi kegagalan beruntun -> beri tahu pemilik via Telegram.
@@ -358,6 +358,11 @@ async function jalankanCekPengingatBaileys(label: string): Promise<void> {
       const jid = baileysJidDariChatId(String(chatId));
       return await sendWhatsAppMessageSafe(activeSock, jid, text);
     }, 'whatsapp', { channelFilter: 'baileys_only', allowWait: false });
+    await cekNudgeJendelaBaileys(async (chatId, text) => {
+      if (!activeSock) return false;
+      const jid = baileysJidDariChatId(String(chatId));
+      return await sendWhatsAppMessageSafe(activeSock, jid, text);
+    });
   } catch (err) {
     console.warn(`[baileys-remind] Cek pengingat ${label} gagal:`, err);
   } finally {
