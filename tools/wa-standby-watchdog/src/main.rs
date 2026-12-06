@@ -1970,6 +1970,17 @@ fn handle_command_id(hwnd: HWND, ctx: &Arc<AppContext>, cmd_id: usize) {
     }
 }
 
+static LAST_TRAY_LEFT_CLICK_MS: AtomicU64 = AtomicU64::new(0);
+
+fn should_handle_tray_left_click(now_ms: u64) -> bool {
+    let prev = LAST_TRAY_LEFT_CLICK_MS.load(Ordering::SeqCst);
+    if now_ms.saturating_sub(prev) < 300 {
+        return false;
+    }
+    LAST_TRAY_LEFT_CLICK_MS.store(now_ms, Ordering::SeqCst);
+    true
+}
+
 unsafe extern "system" fn tray_wnd_proc(
     hwnd: HWND,
     msg: u32,
@@ -2004,7 +2015,11 @@ unsafe extern "system" fn tray_wnd_proc(
                     || event == NIN_SELECT
                     || event == NIN_KEYSELECT
                 {
-                    show_panel_for_ctx(hwnd, ctx, true);
+                    // NOTIFYICON_VERSION_4 mengirim WM_LBUTTONUP dan NIN_SELECT sekaligus pada 1 klik kiri;
+                    // debounce 300ms mencegah panel langsung terbuka lalu tertutup lagi dalam 1ms.
+                    if should_handle_tray_left_click(now_epoch_ms()) {
+                        show_panel_for_ctx(hwnd, ctx, true);
+                    }
                 } else if event == WM_LBUTTONDBLCLK || event == NIN_BALLOONUSERCLICK {
                     show_panel_for_ctx(hwnd, ctx, false);
                 }
@@ -3745,5 +3760,14 @@ mod tests {
         assert!(out.contains("\"childNodePid\":4440"));
         assert!(out.contains("\"cooldownUntilEpoch\":1732200400"));
         assert!(out.contains("Failover \\\"aktif\\\""));
+    }
+
+    #[test]
+    fn tray_left_click_debounce_ignores_duplicate_nin_select() {
+        LAST_TRAY_LEFT_CLICK_MS.store(0, Ordering::SeqCst);
+        assert!(should_handle_tray_left_click(10_000));
+        assert!(!should_handle_tray_left_click(10_001));
+        assert!(!should_handle_tray_left_click(10_250));
+        assert!(should_handle_tray_left_click(10_350));
     }
 }
