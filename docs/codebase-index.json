@@ -1649,7 +1649,7 @@
  },
  {
   "path": "src/remind.ts",
-  "lines": 1144,
+  "lines": 1140,
   "kind": "src",
   "exports": [
    "iface ReminderItem",
@@ -3555,7 +3555,7 @@
  },
  {
   "path": "tests/pengingat-kanal-baileys.test.mjs",
-  "lines": 223,
+  "lines": 229,
   "kind": "tests",
   "exports": [],
   "imports": [

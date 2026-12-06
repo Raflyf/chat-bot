@@ -415,11 +415,11 @@ export const BAILEYS_REPLY_WINDOW_MS = META_CLOUD_24H_WINDOW_MS;
 /** Peringatan ke user dikirim saat sisa jendela tinggal sekian (masih di dalam jendela). */
 export const BAILEYS_NUDGE_LEAD_MS = 4 * 60 * 60 * 1000;
 /** Pengingat yang jatuh tempo lebih jauh dari ini tidak bisa dijamin oleh satu pesan user sekarang. */
-const BAILEYS_NUDGE_HORIZON_MS = 23 * 60 * 60 * 1000;
+const BAILEYS_NUDGE_HORIZON_MS = 48 * 60 * 60 * 1000;
 const BAILEYS_HELD_NOTIFY_INTERVAL_MS = 12 * 60 * 60 * 1000;
 
 export const CATATAN_JENDELA_24_JAM_PENGINGAT =
-  'Supaya pengingat tetap aktif, kirim minimal 1 pesan apa saja ke aku dalam 24 jam ya (aturan WhatsApp agar pesan pengingat tetap bisa masuk).';
+  'Supaya pengingat tetap aktif, cukup kirim pesan singkat seperti "hey" atau "tes" dalam 24 jam ke aku — jika tidak, pengingat akan berhenti dan ditahan dulu (aturan WhatsApp).';
 
 const heldBaileysNotifiedAt = new Map<number, number>();
 const nudgeBaileysSentForWindow = new Map<string, number>();
@@ -575,11 +575,7 @@ export async function cekNudgeJendelaBaileys(
 
     const rows = (data as Array<Record<string, unknown>>).filter((r) => {
       const row = r as { chat_id?: string; message?: string; platform?: string };
-      return (
-        String(row.platform ?? '').toLowerCase() !== 'telegram' &&
-        !isGroupChatKey(row.chat_id) &&
-        adalahPengingatBaileys(String(row.message ?? ''))
-      );
+      return String(row.platform ?? '').toLowerCase() !== 'telegram' && !isGroupChatKey(row.chat_id);
     });
     if (rows.length === 0) return 0;
 
@@ -600,8 +596,8 @@ export async function cekNudgeJendelaBaileys(
       nudgeBaileysSentForWindow.set(key, lastMs);
       const isi = bersihkanTeksPengingat(String(row.message ?? '')).slice(0, 60);
       const teks =
-        `Pengingat "${isi}" (${jamWib(dueMs)} WIB) nanti jatuh tempo setelah jendela chat 24 jam habis. ` +
-        `Jika ingin pengingat tetap aktif, balas atau kirim minimal 1 pesan apa saja ke aku sebelum jam ${jamWib(ev.expiresAtMs)} WIB ya.`;
+        `Pengingat "${isi}" (${jamWib(dueMs)} WIB) akan jatuh tempo setelah jendela chat 24 jam berakhir. ` +
+        `Cukup balas "hey" atau "tes" sebelum jam ${jamWib(ev.expiresAtMs)} WIB agar pengingatnya tetap aktif — jika tidak, pengingatnya akan berhenti dan ditahan dulu.`;
       try {
         const ok = await sendFn(rawChat, teks);
         if (ok !== false) terkirim++;

@@ -212,11 +212,17 @@ test('evaluasiJendelaBaileys menahan nomor >23,5 jam tanpa chat dan memicu nudge
   assert.equal(hampirHabis.needsNudge, true);
   assert.ok(BAILEYS_NUDGE_LEAD_MS > 0);
   assert.ok(CATATAN_JENDELA_24_JAM_PENGINGAT.includes('24 jam'));
+  assert.ok(CATATAN_JENDELA_24_JAM_PENGINGAT.includes('hey'));
 
   // Wiring check: gerbang Baileys & nudge terpasang di remind.ts dan whatsapp_baileys.ts
   const REMIND = baca('src/remind.ts');
   const BAILEYS = baca('src/whatsapp_baileys.ts');
   assert.match(REMIND, /terapkanGerbangJendelaBaileys/);
   assert.match(REMIND, /tambahCatatanJendela/);
+  assert.doesNotMatch(
+    REMIND.slice(REMIND.indexOf('export async function cekNudgeJendelaBaileys')),
+    /adalahPengingatBaileys\(/,
+    'cekNudgeJendelaBaileys tidak boleh menyaring keluar pengingat tanpa marker Baileys',
+  );
   assert.match(BAILEYS, /cekNudgeJendelaBaileys/);
 });
