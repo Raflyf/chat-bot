@@ -20,9 +20,9 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | public | 20 | 11674 |
 | scripts | 18 | 3347 |
 | sql | 28 | 2958 |
-| src | 53 | 41091 |
-| tests | 103 | 11345 |
-| **total** | **233** | **74073** |
+| src | 53 | 41190 |
+| tests | 103 | 11371 |
+| **total** | **233** | **74198** |
 
 ## Titik masuk
 
@@ -72,7 +72,7 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | File | Baris | Tujuan | Ekspor utama |
 | --- | --- | --- | --- |
 | `src/skills.ts` | 6122 | - | fn bersihkanKlausaMenggantung, fn cleanMathAndNoise, fn userAskedAboutMedia, fn stripMediaNarration, fn adalahReaksiVisualStiker |
-| `src/notes.ts` | 4393 | PENCATATAN PRIBADI, catatan, tugas, keuangan, kebiasaan. KENAPA MODUL INI ADA (permintaan pemilik produk, 04 Okt 2026): "apakah bot nya bisa digunakan untuk mencatat dan mengingat  | type NoteKind, type ExpenseKind, iface NiatTerdeteksi, iface CatatanRingkas, iface TugasRingkas |
+| `src/notes.ts` | 4397 | PENCATATAN PRIBADI, catatan, tugas, keuangan, kebiasaan. KENAPA MODUL INI ADA (permintaan pemilik produk, 04 Okt 2026): "apakah bot nya bisa digunakan untuk mencatat dan mengingat  | type NoteKind, type ExpenseKind, iface NiatTerdeteksi, iface CatatanRingkas, iface TugasRingkas |
 | `src/whatsapp_baileys.ts` | 2751 | - | iface BaileysGroupTargetInfo, fn unwrapBaileysMessage, fn deteksiTargetBotBaileys, fn startBaileysReminderWorker, fn stopBaileysReminderWorker |
 | `src/providers.ts` | 2252 | - | fn getOrderedKeys, iface TextPart, iface ImagePart, type ContentPart, iface ChatMsg |
 | `src/web.ts` | 2220 | Mesin Pencari & Penjelajah Web Bebas Real-Time 2026 (Zero-API-Key) Menggabungkan Google News Global & ID, Bing News, Hacker News, Wikipedia (ID/EN), arXiv, serta Deep Webpage Scrap | fn isSafePublicUrl, fn fetchAmanSsrf, fn cleanStr, fn decodeBingUrl, fn isJunkArticle |
@@ -84,7 +84,7 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/admin_auth.ts` | 1334 | - | iface AdminAuthConfig, fn hashValue, fn isScryptHash, fn verifyPinHash, fn resolveMatchingHash |
 | `api/stats.ts` | 1327 | - | fn getModelCatalog, fn handler |
 | `src/games/engine.ts` | 1275 | MESIN GAME — logika utama semua permainan. Alur: `mulaiGame()` -> state awal -> tiap pesan user lewat `prosesGame()` -> state baru + teks balasan. State disimpan di DB (tabel game_ | iface HasilGame, fn unoMulai, fn unoLangkah, fn capsaMulai, fn capsaKombinasiTerbaik |
-| `src/remind.ts` | 1140 | - | iface ReminderItem, iface HasilSimpanReminder, fn saveReminderToDb, fn simpanReminderCerdas, const BAILEYS_REMINDER_MARKER |
+| `src/remind.ts` | 1217 | - | iface ReminderItem, iface HasilSimpanReminder, fn saveReminderToDb, fn simpanReminderCerdas, const BAILEYS_REMINDER_MARKER |
 | `src/local_ai_vps.ts` | 1046 | LOCAL AI VPS (VPS 2) CONTROL & LIVE ROUTING SERVICE Mengelola VPS InstaBox kedua khusus model AI lokal (`llama-server` / Ternary-Bonsai-2): - Status VPS live (GET /v1/machines/{id} | const LOCAL_AI_VPS_STATE_FILENAME, const LOCAL_AI_KEEPALIVE_FILENAME, const LOCAL_AI_KEEPALIVE_LEASE_ID, iface LocalAiVpsCloudState, iface LocalAiVpsView |
 | `src/group_mode.ts` | 728 | ENGINE MODE GRUP BERSAMA — WhatsApp Baileys & Telegram. Mengelola 3 mode per-grup: - 'mention' (default): balas saat @mention, reply pesan bot, kata panggil natural, atau follow-up | type GroupMode, iface GroupModeRecord, type GroupCommandKind, iface GroupEvaluationInput, iface GroupEvaluationResult |
 | `src/vps_keepalive.ts` | 593 | AUTO-PING / ACTIVITY LEASE VPS BAILEYS (ANTI AUTO-PAUSE) InstaBox mem-pause sandbox yang idle selama `autoSuspendAfterSeconds` (free plan: 1800 detik = 30 menit). Endpoint resmi un | const KEEPALIVE_STATE_FILENAME, const KEEPALIVE_LEASE_ID, const MIN_KEEPALIVE_INTERVAL_SECS, const MAX_KEEPALIVE_LEASE_TTL_SECS, type KeepaliveSource |
@@ -109,11 +109,11 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/reminder-ubah.ts` | 292 | UBAH / UNDUR / BATALKAN PENGINGAT. MASALAH (temuan pemilik produk 05 Okt 2026): "jika user bilang 'waktu rapat di undur 1 jam jadi jam 10 sampai jam 11', | iface PengingatRingkas, type AksiUbah, iface PermintaanUbah, fn daftarPengingatPending, fn ubahPengingat |
 | `src/user_facts.ts` | 277 | PENANGKAP FAKTA PERSONAL USER (permintaan pemilik produk 06 Okt 2026): "buat agar bot bisa menangkap personality, kesukaan, dan lainnya dari user, simpan di database" | const PENANDA_FAKTA, iface FaktaPersonal, fn deteksiFaktaPersonal, fn simpanFaktaPersonal, fn tangkapFaktaPersonal |
 | `src/knowledge.ts` | 263 | - | type KnowledgeCategory, iface CachedKnowledge, fn sanitizeKnowledgeText, fn normalizeEntityKey, fn determineCategoryAndTTL |
+| `src/reminder-repeat.ts` | 262 | PENGINGAT BERULANG — aturan pengulangan & perhitungan kemunculan berikutnya. FITUR BARU (permintaan pemilik produk 05 Okt 2026): "ingatkan tiap hari jam 7 minum obat" | type RepeatKind, iface AturanUlang, const NAG_INTERVAL_MINUTES, const NAG_MAX_COUNT, fn deteksiPengulangan |
 | `src/sticker-manifest.ts` | 262 | Manifest stiker: emoji -> nama file di public/stickers/, PLUS teks & konsep. DILABELI MANUAL (bukan model API) dengan membaca TEKS di setiap stiker lebih dulu, baru konsep gambarny | const STICKER_MANIFEST, const STICKER_INFO, const EDGY_STICKER_EMOJIS |
 | `src/commands.ts` | 257 | DAFTAR PERINTAH BOT — SATU SUMBER KEBENARAN. KENAPA MODUL INI ADA (permintaan pemilik produk 16 Okt 2026): "saya ingin ketika / gini itu muncul semua list fitur yg ada secara lengk | iface PerintahBot, const PERINTAH_BOT, const PERINTAH_BERARGUMEN, const PERINTAH_BANTUAN, const PERINTAH_DIGABUNG |
-| `src/reminder-repeat.ts` | 243 | PENGINGAT BERULANG — aturan pengulangan & perhitungan kemunculan berikutnya. FITUR BARU (permintaan pemilik produk 05 Okt 2026): "ingatkan tiap hari jam 7 minum obat" | type RepeatKind, iface AturanUlang, fn deteksiPengulangan, fn berikutnya, fn labelUlang |
 | `src/reminder-multihari.ts` | 216 | PENGINGAT MULTI-HARI (H-N) — "ingatkan 3, 2, 1 hari sebelum" PERMINTAAN PEMILIK PRODUK (09 Okt 2026): "reminder setiap 3, 2, 1 hari senelummnya" | iface PermintaanMultiHari, fn deteksiMultiHari, fn susunDaftarPengingat |
-| `src/whatsapp_session.ts` | 204 | - | iface RestoreSessionOptions, fn isRemoteFileNewer, fn restoreSessionFromSupabase, fn syncSessionDirToSupabase, fn clearSessionInSupabase |
+| `src/whatsapp_session.ts` | 203 | - | iface RestoreSessionOptions, fn isRemoteFileNewer, fn restoreSessionFromSupabase, fn syncSessionDirToSupabase, fn clearSessionInSupabase |
 | `api/cron/reminders.ts` | 185 | - | fn handler |
 | `src/ringkasan.ts` | 184 | RINGKASAN PERIODIK, laporan bulanan/mingguan di chat. KENAPA (audit 05 Okt 2026): user harus membuka dashboard atau bertanya satu per satu untuk tahu kondisi datanya. Dengan `/ring | iface OpsiRingkasan, fn susunRingkasan, fn mintaRingkasan |
 | `src/documents.ts` | 164 | SIMPAN DOKUMEN — teks hasil ekstraksi PDF/Word agar bisa DIAUDIT. KENAPA (permintaan pemilik produk, 09 Okt 2026): "apalah bot benar menjelaskan isi pdf nya? coba kamu cek isi pdf  | iface DokumenTersimpan, fn simpanDokumen, fn dokumenTerakhir, fn ekstrakTeksDokumen, fn ekstrakTeksPdf |
@@ -156,6 +156,7 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/markers.ts` | 6 | `src/skills.ts`, `src/telegram.ts`, `src/voice.ts`, `src/whatsapp_baileys.ts`, ... |
 | `src/local_ai_vps.ts` | 5 | `api/baileys-backup.ts`, `api/cron/reminders.ts`, `api/stats.ts`, `src/providers.ts`, ... |
 | `src/vps_keepalive.ts` | 5 | `api/cron/reminders.ts`, `src/baileys_backup_web.ts`, `src/local_ai_vps.ts`, `tests/local-ai-vps.test.mjs`, ... |
+| `src/reminder-repeat.ts` | 5 | `src/notes.ts`, `src/remind.ts`, `src/ringkasan.ts`, `tests/berulang.test.mjs`, ... |
 | `src/voice.ts` | 5 | `src/skills.ts`, `src/telegram.ts`, `src/whatsapp_baileys.ts`, `src/whatsapp_cloud.ts`, ... |
 | `src/admin_auth.ts` | 4 | `api/admin-otp.ts`, `api/baileys-backup.ts`, `api/dataset.ts`, `api/stats.ts` |
 | `src/baileys_backup_web.ts` | 4 | `api/baileys-backup.ts`, `api/cron/reminders.ts`, `src/local_ai_vps.ts`, `tests/vps-keepalive.test.mjs` |
@@ -164,7 +165,6 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/wa_monitor.ts` | 4 | `api/health.ts`, `src/remind.ts`, `src/whatsapp_baileys.ts`, `src/whatsapp_cloud.ts` |
 | `src/neuron.ts` | 4 | `api/stats.ts`, `src/providers.ts`, `tests/cloudflare-neuron.test.mjs`, `tests/neuron.test.mjs` |
 | `src/commands.ts` | 4 | `scripts/set_perintah_telegram.ts`, `src/notes.ts`, `src/telegram.ts`, `tests/telegram-menu-perintah.test.mjs` |
-| `src/reminder-repeat.ts` | 4 | `src/notes.ts`, `src/remind.ts`, `src/ringkasan.ts`, `tests/berulang.test.mjs` |
 | `src/reminder-dedup.ts` | 4 | `src/remind.ts`, `src/reminder-ubah.ts`, `tests/pengingat-kanal-baileys.test.mjs`, `tests/pengingat.test.mjs` |
 | `src/sticker-manifest.ts` | 4 | `src/skills.ts`, `src/stickers.ts`, `tests/stiker-klasifikasi.test.mjs`, `tests/stiker-teks-konsep.test.mjs` |
 | `src/media.ts` | 4 | `src/telegram.ts`, `src/whatsapp_baileys.ts`, `src/whatsapp_cloud.ts`, `tests/otak-terpisah-dan-konteks.test.mjs` |
@@ -361,7 +361,7 @@ Semua tes offline: `npm test`, atau satu berkas `node --import tsx --test tests/
 | File | Baris |
 | --- | --- |
 | `src/skills.ts` | 6122 |
-| `src/notes.ts` | 4393 |
+| `src/notes.ts` | 4397 |
 | `public/css/console.css` | 3654 |
 | `src/whatsapp_baileys.ts` | 2751 |
 | `public/js/dashboard.js` | 2542 |

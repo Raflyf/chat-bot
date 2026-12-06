@@ -684,7 +684,7 @@ const KATA_PERINTAH =
   'beli|bayar|bayarin|jajan|ongkos|biaya|tarif|habis|abis|' +
   'dapat|dapet|terima|gaji|gajian|gajinya|gajiannya|bonus|bonusan|thr|honor|fee|' +
   'pendapatan|transferan|topup|top-up|' +
-  'harus|perlu|kudu|mesti|wajib|bangunkan|bangunin';
+  'harus|perlu|kudu|mesti|wajib|bangunkan|bangunin|spam';
 
 /** Kata pengantar yang BOLEH mendahului perintah (bukan penanda obrolan). */
 const PENGANTAR_BOLEH = /^\s*(tolong|coba|bisa|boleh|please|pls|mau|aku\s+mau|saya\s+mau|aku\s+pengen|saya\s+pengen|aku\s+ingin|saya\s+ingin|aku\s+pingin|saya\s+pingin|gw\s+mau|gue\s+mau|aku\s+mo|saya\s+mo)\s+/i;
@@ -1135,7 +1135,7 @@ const KATA_PERINTAH_UTAMA =
   'beli|bayar|bayarin|jajan|ongkos|biaya|tarif|habis|abis|' +
   'dapat|dapet|terima|gaji|gajian|gajinya|gajiannya|bonus|bonusan|thr|honor|fee|' +
   'pendapatan|transferan|topup|top-up|' +
-  'harus|perlu|kudu|mesti|wajib|bangunkan|bangunin';
+  'harus|perlu|kudu|mesti|wajib|bangunkan|bangunin|spam';
   // Pengantar boleh termasuk penanda PENGULANGAN ("tiap hari", "setiap hari").
   const PENGANTAR_UMUM =
     'oh|eh|oke|ok|iya(?:h)?|ya|halo|hai|hei|wah|yuk|sip|siap|baik|baiklah|' +
@@ -1483,8 +1483,8 @@ const KATA_PERINTAH_UTAMA =
   // SEKARANG: pengantar boleh DUA kata berturut-turut (oh iya, eh iya, oke deh, dst).
   const PENGANTAR_INGAT = '(?:oh|eh|oke|ok|iya(?:h)?|ya|halo|hai|hei|wah|yuk|sip|siap|baik|baiklah|deh|dong|nih|tuh|jadi|nah|terus|trus|soalnya)';
   const perintahIngat =
-    new RegExp(`^\\s*\\/?(?:${PENGANTAR_INGAT}\\s+){0,2}\\/?(ingatkan|ingetin|ingat|remind|ingatkanlah)\\b`, 'i').test(tanpaPengantar) ||
-    /^\s*\/?(ingatkan|ingetin|ingat|remind)\b/i.test(tanpaPengantar) ||
+    new RegExp(`^\\s*\\/?(?:${PENGANTAR_INGAT}\\s+){0,2}\\/?(ingatkan|ingetin|ingat|remind|ingatkanlah|spam)\\b`, 'i').test(tanpaPengantar) ||
+    /^\s*\/?(ingatkan|ingetin|ingat|remind|spam)\b/i.test(tanpaPengantar) ||
     /[,\s]+(?:tolong\s+)?(ingatkan|ingetin|ingat|remind)\s*[.!]*\s*$/i.test(tanpaPengantar);
   if (perintahIngat) {
     // ── PENGINGAT BERULANG TANPA JAM (temuan 07 Okt 2026) ──
@@ -1600,6 +1600,7 @@ const KATA_PERINTAH_UTAMA =
           message: pesan,
           repeat_kind: ulang?.kind ?? 'none',
           repeat_value: ulang?.value ?? null,
+          nag_until_reply: Boolean(ulang?.nagUntilReply),
           // Tanda: user minta pengingat berulang TANPA menyebut jam -> bot perlu
           // menanyakan jam & menyimpan state (lihat tanganiPencatatan).
           perlu_jam: !kapanMentah && Boolean(ulang),
@@ -2864,10 +2865,13 @@ async function simpanDariNiat(
       // Gagal deteksi multi-hari -> lanjut ke jalur pengingat biasa di bawah.
     }
 
-    const { simpanReminderCerdas, tandaiPengingatBaileys } = await import('./remind.js');
-    const isiPesan = opts.channel === 'baileys'
+    const { simpanReminderCerdas, tandaiPengingatBaileys, tandaiNagPengingat } = await import('./remind.js');
+    let isiPesan = opts.channel === 'baileys'
       ? tandaiPengingatBaileys(String(d.message || 'Pengingat'))
       : String(d.message || 'Pengingat');
+    if (d.nag_until_reply) {
+      isiPesan = tandaiNagPengingat(isiPesan);
+    }
     const hasil = await simpanReminderCerdas(
       chatId, isiPesan, new Date(String(d.due_at)),
       opts.platform === 'telegram' ? 'telegram' : 'whatsapp',

@@ -35,11 +35,16 @@ function formatLabelIntervalMenit(totalMenit: number): string {
   return `tiap ${Math.round(totalMenit)} menit`;
 }
 
+export const NAG_INTERVAL_MINUTES = 5;
+export const NAG_MAX_COUNT = 6;
+
 /**
  * Deteksi aturan pengulangan dari teks user.
  * Mengembalikan null bila bukan pengingat berulang.
  */
-export function deteksiPengulangan(teks: string): { kind: RepeatKind; value: string | null; label: string } | null {
+export function deteksiPengulangan(
+  teks: string,
+): { kind: RepeatKind; value: string | null; label: string; nagUntilReply?: boolean } | null {
   const s = teks.toLowerCase();
 
   // 1. "tiap hari KERJA" HARUS dicek SEBELUM "tiap hari" — kalau tidak, pola
@@ -104,6 +109,20 @@ export function deteksiPengulangan(teks: string): { kind: RepeatKind; value: str
   // 6. "tiap tahun" / "tahunan"
   if (/\b(?:tiap|setiap|saban)\s+tahun\b|\btahunan\b/.test(s)) {
     return { kind: 'yearly', value: null, label: 'tiap tahun' };
+  }
+
+  // 7. Permintaan "spam/bangunkan sampai dibalas" -> interval aman 5 menit (maks 6x)
+  if (
+    /\b(?:spam\s*(?:chat|aku|gue|gw|saya|wa)|chat\s+terus|bangun(?:in|kan)?\s+(?:terus|berkali)|jangan\s+berhenti\s+(?:sampai|smp|sampe)|(?:sampai|smp|sampe)\s+(?:aku|gue|gw|saya)\s+(?:balas|bales|bangun|jawab))\b/i.test(
+      s,
+    )
+  ) {
+    return {
+      kind: 'interval_minutes',
+      value: String(NAG_INTERVAL_MINUTES),
+      label: `tiap ${NAG_INTERVAL_MINUTES} menit (maks ${NAG_MAX_COUNT}x sampai dibalas)`,
+      nagUntilReply: true,
+    };
   }
 
   return null;

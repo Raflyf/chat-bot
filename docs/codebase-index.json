@@ -1517,7 +1517,7 @@
  },
  {
   "path": "src/notes.ts",
-  "lines": 4393,
+  "lines": 4397,
   "kind": "src",
   "exports": [
    "type NoteKind",
@@ -1649,7 +1649,7 @@
  },
  {
   "path": "src/remind.ts",
-  "lines": 1140,
+  "lines": 1217,
   "kind": "src",
   "exports": [
    "iface ReminderItem",
@@ -1658,11 +1658,15 @@
    "fn simpanReminderCerdas",
    "const BAILEYS_REMINDER_MARKER",
    "const BAILEYS_STRICT_MARKER",
+   "const NAG_REMINDER_MARKER",
    "fn tandaiPengingatBaileys",
    "fn tandaiPengingatBaileysEksklusif",
+   "fn tandaiNagPengingat",
    "fn adalahPengingatBaileys",
    "fn adalahPengingatBaileysEksklusif",
+   "fn adalahNagPengingat",
    "fn bersihkanTeksPengingat",
+   "fn sudahBatasNagAtauDibalas",
    "const BAILEYS_FALLBACK_KE_CLOUD_MS",
    "const CLOUD_FALLBACK_KE_BAILEYS_MS",
    "const GROUP_REMINDER_MAX_LATE_MS",
@@ -1722,11 +1726,13 @@
  },
  {
   "path": "src/reminder-repeat.ts",
-  "lines": 243,
+  "lines": 262,
   "kind": "src",
   "exports": [
    "type RepeatKind",
    "iface AturanUlang",
+   "const NAG_INTERVAL_MINUTES",
+   "const NAG_MAX_COUNT",
    "fn deteksiPengulangan",
    "fn berikutnya",
    "fn labelUlang"
@@ -2257,7 +2263,7 @@
  },
  {
   "path": "src/whatsapp_session.ts",
-  "lines": 204,
+  "lines": 203,
   "kind": "src",
   "exports": [
    "iface RestoreSessionOptions",
@@ -3555,7 +3561,7 @@
  },
  {
   "path": "tests/pengingat-kanal-baileys.test.mjs",
-  "lines": 229,
+  "lines": 255,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -3563,6 +3569,7 @@
    "node:assert/strict",
    "node:fs",
    "../src/remind.js",
+   "../src/reminder-repeat.js",
    "../src/reminder-dedup.js"
   ],
   "tests": [
@@ -3577,7 +3584,8 @@
    "marker Baileys eksklusif: idempoten, terdeteksi sebagai Baileys & eksklusif, bersih saat di-strip",
    "eksklusif Baileys: telat 1 jam pun TETAP hanya diproses Baileys dan ditolak Cloud API",
    "jendela 24 jam Meta habis: Cloud API lewati (cegah sukses palsu 131047) dan Baileys langsung ambil alih tepat waktu",
-   "evaluasiJendelaBaileys menahan nomor >23,5 jam tanpa chat dan memicu nudge sebelum jendela habis"
+   "evaluasiJendelaBaileys menahan nomor >23,5 jam tanpa chat dan memicu nudge sebelum jendela habis",
+   "nag-reminder aman mendeteksi spam/bangunkan sampai dibalas dan berhenti otomatis saat user membalas atau batas 6x"
   ]
  },
  {

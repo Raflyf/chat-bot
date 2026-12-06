@@ -3,7 +3,7 @@ import { autoReply } from './skills.js';
 import { db } from './db.js';
 import { config } from './env.js';
 import { kemiripanPesan, AMBANG_MIRIP, TOLERANSI_WAKTU_MENIT } from './reminder-dedup.js';
-import { berikutnya, type AturanUlang } from './reminder-repeat.js';
+import { berikutnya, NAG_INTERVAL_MINUTES, NAG_MAX_COUNT, type AturanUlang } from './reminder-repeat.js';
 import { normChatId, nomorWhatsApp, baileysChatKey, isGroupChatKey, sharedChatKeyDari } from './chat_id.js';
 import { resolveTableName, hasDedicatedGroupTables } from './group_db.js';
 import { statusAutoMaintenanceWa } from './wa_monitor.js';
@@ -264,6 +264,8 @@ export async function simpanReminderCerdas(
 export const BAILEYS_REMINDER_MARKER = '\u200B';
 /** Penanda pengingat eksklusif Baileys — tidak boleh diambil alih Cloud API saat terlambat. */
 export const BAILEYS_STRICT_MARKER = '\u200C';
+/** Penanda nag-reminder aman (interval 5 menit, maks 6x, berhenti otomatis saat user membalas). */
+export const NAG_REMINDER_MARKER = '\u2060';
 
 export function tandaiPengingatBaileys(pesan: string): string {
   const p = String(pesan || '');
@@ -275,6 +277,11 @@ export function tandaiPengingatBaileysEksklusif(pesan: string): string {
   return p.includes(BAILEYS_STRICT_MARKER) ? p : `${p}${BAILEYS_STRICT_MARKER}`;
 }
 
+export function tandaiNagPengingat(pesan: string): string {
+  const p = String(pesan || '');
+  return p.includes(NAG_REMINDER_MARKER) ? p : `${p}${NAG_REMINDER_MARKER}`;
+}
+
 export function adalahPengingatBaileys(pesan: string): boolean {
   const s = String(pesan ?? '');
   return s.includes(BAILEYS_REMINDER_MARKER) || s.includes(BAILEYS_STRICT_MARKER);
@@ -284,8 +291,35 @@ export function adalahPengingatBaileysEksklusif(pesan: string): boolean {
   return String(pesan ?? '').includes(BAILEYS_STRICT_MARKER);
 }
 
+export function adalahNagPengingat(pesan: string): boolean {
+  return String(pesan ?? '').includes(NAG_REMINDER_MARKER);
+}
+
 export function bersihkanTeksPengingat(pesan: string): string {
-  return String(pesan ?? '').replace(/[\u200B\u200C]/g, '');
+  return String(pesan ?? '').replace(/[\u200B\u200C\u2060]/g, '');
+}
+
+/**
+ * Evaluasi apakah nag-reminder harus berhenti karena sudah mencapai batas maksimal
+ * atau user sudah membalas sejak ping pertama terkirim.
+ */
+export function sudahBatasNagAtauDibalas(opts: {
+  repeatCount: number;
+  firstNagSentAtMs: number | null;
+  lastInboundMs: number | null;
+  maxCount?: number;
+}): boolean {
+  const maxCount = opts.maxCount ?? NAG_MAX_COUNT;
+  if (opts.repeatCount >= maxCount) return true;
+  if (
+    opts.repeatCount >= 1 &&
+    opts.firstNagSentAtMs != null &&
+    opts.lastInboundMs != null &&
+    opts.lastInboundMs >= opts.firstNagSentAtMs
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /** Batas keterlambatan pengingat Baileys sebelum diambil alih Cloud API (failover bila VPS mati). */
@@ -924,6 +958,43 @@ export async function checkDueReminders(
         }
 
         const kindUlang = item.repeat_kind && item.repeat_kind !== 'none' ? item.repeat_kind : 'none';
+        const isNag = adalahNagPengingat(item.message);
+        if (isNag) {
+          const repCount = item.repeat_count ?? 0;
+          const dueMs = new Date(String(item.due_at ?? 0)).getTime();
+          const firstNagSentAtMs =
+            repCount >= 1 && Number.isFinite(dueMs)
+              ? dueMs - repCount * NAG_INTERVAL_MINUTES * 60_000
+              : null;
+          let lastInboundMs: number | null = null;
+          if (repCount >= 1 && firstNagSentAtMs != null) {
+            try {
+              const keysToCheck = Array.from(
+                new Set([item.chat_id, sharedChatKeyDari(item.chat_id), baileysChatKey(item.chat_id)].filter(Boolean)),
+              );
+              const { data: inboundRows } = await client
+                .from('messages')
+                .select('created_at')
+                .in('chat_id', keysToCheck)
+                .eq('role', 'user')
+                .gte('created_at', new Date(firstNagSentAtMs).toISOString())
+                .order('created_at', { ascending: false })
+                .limit(1);
+              const rawTs = inboundRows?.[0]?.created_at;
+              if (rawTs) {
+                const parsed = new Date(String(rawTs)).getTime();
+                if (Number.isFinite(parsed)) lastInboundMs = parsed;
+              }
+            } catch {
+              // best-effort
+            }
+          }
+          if (sudahBatasNagAtauDibalas({ repeatCount: repCount, firstNagSentAtMs, lastInboundMs })) {
+            await client.from(remTable).update({ status: 'sent', lease_until: null }).eq('id', item.id);
+            console.log(`[remind] nag-reminder #${item.id} dihentikan (dibalas user atau mencapai batas ${NAG_MAX_COUNT}x).`);
+            continue;
+          }
+        }
         if ((remTable === 'group_reminders' || isGroupChatKey(item.chat_id)) && adalahPengingatGrupKadaluarsa(item)) {
           try {
             if (kindUlang !== 'none') {
@@ -983,17 +1054,23 @@ export async function checkDueReminders(
           }
 
           if (kindUlang !== 'none') {
-            const zona = await zonaWaktuChat(item.chat_id);
-            const next = hitungJadwalUlangBerikutnya(item, Date.now(), zona);
-            if (next) {
-              await client.from(remTable).update({
-                due_at: next.toISOString(),
-                status: 'pending',
-                lease_until: null,
-                repeat_count: (item.repeat_count ?? 0) + 1,
-              }).eq('id', item.id);
+            const nextCount = (item.repeat_count ?? 0) + 1;
+            if (isNag && nextCount >= NAG_MAX_COUNT) {
+              await client.from(remTable).update({ status: 'sent', lease_until: null, repeat_count: nextCount }).eq('id', item.id);
+              console.log(`[remind] nag-reminder #${item.id} selesai setelah ${nextCount}x terkirim.`);
             } else {
-              await client.from(remTable).update({ status: 'sent', lease_until: null }).eq('id', item.id);
+              const zona = await zonaWaktuChat(item.chat_id);
+              const next = hitungJadwalUlangBerikutnya(item, Date.now(), zona);
+              if (next) {
+                await client.from(remTable).update({
+                  due_at: next.toISOString(),
+                  status: 'pending',
+                  lease_until: null,
+                  repeat_count: nextCount,
+                }).eq('id', item.id);
+              } else {
+                await client.from(remTable).update({ status: 'sent', lease_until: null }).eq('id', item.id);
+              }
             }
           } else {
             await client.from(remTable).update({ status: 'sent', lease_until: null }).eq('id', item.id);

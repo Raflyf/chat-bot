@@ -21,7 +21,11 @@ import {
   bolehProsesKanalPengingat,
   evaluasiJendelaBaileys,
   resetGerbangJendelaBaileysUntukTest,
+  tandaiNagPengingat,
+  adalahNagPengingat,
+  sudahBatasNagAtauDibalas,
 } from '../src/remind.js';
+import { deteksiPengulangan, NAG_INTERVAL_MINUTES, NAG_MAX_COUNT } from '../src/reminder-repeat.js';
 import { kemiripanPesan } from '../src/reminder-dedup.js';
 
 const baca = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -225,4 +229,26 @@ test('evaluasiJendelaBaileys menahan nomor >23,5 jam tanpa chat dan memicu nudge
     'cekNudgeJendelaBaileys tidak boleh menyaring keluar pengingat tanpa marker Baileys',
   );
   assert.match(BAILEYS, /cekNudgeJendelaBaileys/);
+});
+
+test('nag-reminder aman mendeteksi spam/bangunkan sampai dibalas dan berhenti otomatis saat user membalas atau batas 6x', () => {
+  const u = deteksiPengulangan('tolong spam chat aku nnti di jam 4 subuh jangan berhenti smp aku bales');
+  assert.ok(u);
+  assert.equal(u.kind, 'interval_minutes');
+  assert.equal(u.value, String(NAG_INTERVAL_MINUTES));
+  assert.equal(u.nagUntilReply, true);
+
+  const marked = tandaiNagPengingat('bangun jam 4 subuh');
+  assert.equal(adalahNagPengingat(marked), true);
+  assert.equal(bersihkanTeksPengingat(marked), 'bangun jam 4 subuh');
+
+  const t0 = Date.UTC(2026, 11, 6, 21, 0, 0);
+  // Kiriman pertama -> lanjut
+  assert.equal(sudahBatasNagAtauDibalas({ repeatCount: 0, firstNagSentAtMs: null, lastInboundMs: null }), false);
+  // Kiriman kedua, belum ada balasan setelah t0 -> lanjut
+  assert.equal(sudahBatasNagAtauDibalas({ repeatCount: 1, firstNagSentAtMs: t0, lastInboundMs: t0 - 60_000 }), false);
+  // User membalas setelah t0 -> BERHENTI
+  assert.equal(sudahBatasNagAtauDibalas({ repeatCount: 1, firstNagSentAtMs: t0, lastInboundMs: t0 + 30_000 }), true);
+  // Sudah mencapai 6x -> BERHENTI
+  assert.equal(sudahBatasNagAtauDibalas({ repeatCount: NAG_MAX_COUNT, firstNagSentAtMs: t0, lastInboundMs: null }), true);
 });
