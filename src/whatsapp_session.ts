@@ -9,6 +9,8 @@ export interface RestoreSessionOptions {
   preferNewerRemote?: boolean;
   /** Bila true, paksa tulis seluruh file dari Supabase ke lokal. */
   forceRemote?: boolean;
+  /** Bila true dan remote memiliki `creds.json`, bersihkan sisa file lokal lama sebelum menulis ulang dari Supabase. */
+  cleanLocal?: boolean;
 }
 
 export function isRemoteFileNewer(
@@ -65,6 +67,12 @@ export async function restoreSessionFromSupabase(
       return hasLocalCreds;
     }
 
+    const hasRemoteCreds = (data as Array<{ filename?: string }>).some(
+      (r) => r.filename === 'creds.json',
+    );
+    if (options?.cleanLocal && hasRemoteCreds && fs.existsSync(sessionDir)) {
+      fs.rmSync(sessionDir, { recursive: true, force: true });
+    }
     if (!fs.existsSync(sessionDir)) {
       fs.mkdirSync(sessionDir, { recursive: true });
     }

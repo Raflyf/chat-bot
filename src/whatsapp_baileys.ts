@@ -318,7 +318,7 @@ const MAX_REJECT_RECONNECT = 3;
 const OUTBOUND_MIN_GAP_MS = 900;
 const OUTBOUND_MAX_JITTER_MS = 700;
 const STANDBY_POLL_INTERVAL_MS = 30_000;
-const DEBOUNCED_SESSION_SYNC_MS = 12_000;
+const DEBOUNCED_SESSION_SYNC_MS = 3_000;
 let reconnectTimer: NodeJS.Timeout | null = null;
 let reconnectCount = 0;
 let activeSock: WASocket | null = null;
@@ -823,6 +823,7 @@ export async function sendWhatsAppMessageSafe(
         : undefined;
     try {
       await runWithBaileysOutboundThrottle(() => sock.sendMessage(jid, { text: chunk }, sendOptions));
+      jadwalkanSyncSesiDebounced();
     } catch (err) {
       console.error('[whatsapp] Gagal kirim pesan:', String((err as Error)?.message ?? err));
       semuaBerhasil = false;
@@ -1057,10 +1058,16 @@ export async function startWhatsApp(): Promise<void> {
     localCreds = null;
   }
 
+  const isWatchdogChild = process.argv.includes('--from-watchdog');
   const shouldRestoreRemote = !(reconnectCount > 0 && hasPairedWhatsAppAccount(localCreds));
   if (shouldRestoreRemote) {
     console.log('[whatsapp] Memeriksa sesi tersimpan di Supabase...');
-    await restoreSessionFromSupabase(sessionDir, { preferNewerRemote: true });
+    await restoreSessionFromSupabase(
+      sessionDir,
+      isWatchdogChild && reconnectCount === 0
+        ? { preferNewerRemote: true, forceRemote: true, cleanLocal: true }
+        : { preferNewerRemote: true },
+    );
     localCreds = readLocalCredsRaw();
     if (isIncompletePairingCreds(localCreds)) {
       console.warn('[whatsapp] Sesi remote berisi kredensial pairing belum selesai. Mereset direktori lokal agar pairing ulang bersih...');
@@ -1069,9 +1076,15 @@ export async function startWhatsApp(): Promise<void> {
       } catch (e) {
         console.warn('[whatsapp] Gagal membersihkan sessionDir dari remote:', e);
       }
+      localCreds = null;
     }
   } else {
     console.log('[whatsapp] Sesi terpairing lokal ditemukan (fase 515/reconnect), melewati restore Supabase agar tidak menimpa kredensial terbaru.');
+  }
+
+  if (isWatchdogChild && !hasPairedWhatsAppAccount(localCreds)) {
+    console.warn('[wa-standby] Belum ada sesi terpairing yang valid di Supabase. Mode failover berhenti bersih agar tidak memicu pairing code tanpa pengawasan.');
+    process.exit(0);
   }
 
   const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
@@ -1106,8 +1119,8 @@ export async function startWhatsApp(): Promise<void> {
     }
   });
 
-  // Jika nomor telepon disediakan dan benar-benar belum terpairing (bukan fase 515), minta Pairing Code 8-digit
-  if (shouldRequestPairingCode(state.creds, config.whatsappPhoneNumber)) {
+  // Jika nomor telepon disediakan dan benar-benar belum terpairing (bukan fase 515 & bukan watchdog headless), minta Pairing Code 8-digit
+  if (!isWatchdogChild && shouldRequestPairingCode(state.creds, config.whatsappPhoneNumber)) {
     let cleanNumber = config.whatsappPhoneNumber.replace(/\D/g, '');
     if (cleanNumber.startsWith('0')) cleanNumber = '62' + cleanNumber.slice(1);
 

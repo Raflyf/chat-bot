@@ -3037,6 +3037,7 @@ fn run_worker_loop(listener: TcpListener, ctx: Arc<AppContext>) {
     let mut fast_polls_left: u8 = 0;
     let mut auto_resume_not_before: Option<Instant> = None;
     let mut auto_resume_failures: u32 = 0;
+    let mut child_blocked_until_vps_runs: bool = false;
     let mut last_cloud_sync = Instant::now() - Duration::from_secs(CLOUD_SYNC_INTERVAL_SECS + 5);
 
     while ctx.running.load(Ordering::SeqCst) {
@@ -3055,7 +3056,14 @@ fn run_worker_loop(listener: TcpListener, ctx: Arc<AppContext>) {
         // Check if child node.exe exited on its own
         if let Some(ref mut ch) = child_node {
             if let Ok(Some(status)) = ch.try_wait() {
-                let msg = format!("Bot lokal berhenti mandiri ({status})");
+                if status.success() {
+                    child_blocked_until_vps_runs = true;
+                }
+                let msg = if status.success() {
+                    format!("Bot lokal berhenti mandiri ({status}) — menahan respawn otomatis sampai VPS aktif/dicek manual")
+                } else {
+                    format!("Bot lokal berhenti mandiri ({status})")
+                };
                 append_log(&ctx.project_root, &msg);
                 record_event(&ctx, &msg);
                 child_node = None;
@@ -3101,6 +3109,9 @@ fn run_worker_loop(listener: TcpListener, ctx: Arc<AppContext>) {
         }
 
         let manual_check = ctx.force_poll.swap(false, Ordering::SeqCst);
+        if manual_check {
+            child_blocked_until_vps_runs = false;
+        }
         if manual_check || Instant::now() >= next_poll {
             let has_creds = resolve_instabox_creds(&ctx.project_root).is_some();
             ctx.instabox_configured.store(has_creds, Ordering::SeqCst);
@@ -3188,6 +3199,7 @@ fn run_worker_loop(listener: TcpListener, ctx: Arc<AppContext>) {
                 VpsAvailability::Running => {
                     auto_resume_failures = 0;
                     auto_resume_not_before = None;
+                    child_blocked_until_vps_runs = false;
                     if let Ok(mut g) = ctx.shared.lock() {
                         g.auto_resume_cooldown_until = None;
                     }
@@ -3208,7 +3220,7 @@ fn run_worker_loop(listener: TcpListener, ctx: Arc<AppContext>) {
                     }
                 }
                 VpsAvailability::Down => {
-                    if child_node.is_none() {
+                    if child_node.is_none() && !child_blocked_until_vps_runs {
                         child_node = spawn_local_baileys(&ctx.project_root);
                         let pid = child_node.as_ref().map(Child::id).unwrap_or(0);
                         ctx.child_pid.store(pid, Ordering::SeqCst);

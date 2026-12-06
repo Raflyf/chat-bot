@@ -2158,7 +2158,7 @@
  },
  {
   "path": "src/whatsapp_baileys.ts",
-  "lines": 2738,
+  "lines": 2751,
   "kind": "src",
   "exports": [
    "iface BaileysGroupTargetInfo",
@@ -2257,7 +2257,7 @@
  },
  {
   "path": "src/whatsapp_session.ts",
-  "lines": 195,
+  "lines": 204,
   "kind": "src",
   "exports": [
    "iface RestoreSessionOptions",
