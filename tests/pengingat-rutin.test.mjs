@@ -140,3 +140,35 @@ test('pengingat grup terlewat >30 menit dilewati dan langsung dilompat ke jadwal
   const idxSend = code.indexOf('await sendFn(item.chat_id');
   assert.ok(idxCheck > 0 && idxSend > idxCheck, 'cek kadaluarsa grup wajib berjalan sebelum sendFn dipanggil');
 });
+
+test('obrolan biasa dengan kata pindah/ubah/telat/cepat TIDAK salah ditangkap sebagai ubah pengingat', () => {
+  const obrolanBiasa = [
+    'mau pindah aja ke claude',
+    'pindah nih ke claude',
+    'pindah rumah besok',
+    'ubah gaya bahasamu dong',
+    'balesnya lebih cepat dong',
+    'aku telat 1 jam hari ini',
+    'gue mundur aja deh',
+    'tunda dulu belinya',
+  ];
+  for (const t of obrolanBiasa) {
+    assert.equal(deteksiPermintaanUbah(t), null, `"${t}" harus lolos ke obrolan AI, bukan ubah pengingat`);
+  }
+
+  // Permintaan ubah jadwal/pengingat yang SAH tetap terdeteksi
+  for (const [teks, aksi] of [
+    ['waktu rapat di undur 1 jam jadi jam 10 sampai jam 11', 'undur'],
+    ['di undur satu jam', 'undur'],
+    ['undur jadwal rapat', 'undur'],
+    ['pindah ke jam 10', 'geser'],
+    ['pindahin jadwal bangun ke besok', 'geser'],
+    ['ubah pengingat bangun', 'geser'],
+    ['majukan 30 menit', 'majukan'],
+    ['reschedule', 'geser'],
+  ]) {
+    const p = deteksiPermintaanUbah(teks);
+    assert.ok(p, `"${teks}" wajib terdeteksi`);
+    assert.equal(p.aksi, aksi, `"${teks}" harus aksi=${aksi}`);
+  }
+});

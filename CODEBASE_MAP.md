@@ -20,9 +20,9 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | public | 20 | 11674 |
 | scripts | 18 | 3347 |
 | sql | 28 | 2958 |
-| src | 53 | 41190 |
-| tests | 103 | 11371 |
-| **total** | **233** | **74198** |
+| src | 53 | 41207 |
+| tests | 103 | 11403 |
+| **total** | **233** | **74247** |
 
 ## Titik masuk
 
@@ -105,8 +105,8 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/db.ts` | 356 | - | fn db, fn saveMessage, fn isMessageProcessed, fn markMessageProcessed, fn claimIncomingMessage |
 | `api/baileys-backup.ts` | 333 | - | iface BaileysBackupHandlerDeps, fn createBaileysBackupHandler |
 | `src/bot_growth.ts` | 328 | Pertumbuhan memori bot: cari dari internet, simpan ke memori. KENAPA MODUL INI ADA: Pemilik produk meminta bot tumbuh sendiri: | fn extractUrlsFromSearch, fn growMemory, fn getOrGrowMemory, fn needsGrowth |
+| `src/reminder-ubah.ts` | 309 | UBAH / UNDUR / BATALKAN PENGINGAT. MASALAH (temuan pemilik produk 05 Okt 2026): "jika user bilang 'waktu rapat di undur 1 jam jadi jam 10 sampai jam 11', | iface PengingatRingkas, type AksiUbah, iface PermintaanUbah, fn daftarPengingatPending, fn ubahPengingat |
 | `src/games/cards.ts` | 304 | MESIN GAME — kartu, papan, dadu, dan aturan permainan. KENAPA MODUL INI ADA: Sebelumnya bot MENGARANG saat diajak main (UNO/kartu/catur) karena tidak ada | type Jenis, type Nilai, iface Kartu, const SIMBOL, const NILAI_ANGKA |
-| `src/reminder-ubah.ts` | 292 | UBAH / UNDUR / BATALKAN PENGINGAT. MASALAH (temuan pemilik produk 05 Okt 2026): "jika user bilang 'waktu rapat di undur 1 jam jadi jam 10 sampai jam 11', | iface PengingatRingkas, type AksiUbah, iface PermintaanUbah, fn daftarPengingatPending, fn ubahPengingat |
 | `src/user_facts.ts` | 277 | PENANGKAP FAKTA PERSONAL USER (permintaan pemilik produk 06 Okt 2026): "buat agar bot bisa menangkap personality, kesukaan, dan lainnya dari user, simpan di database" | const PENANDA_FAKTA, iface FaktaPersonal, fn deteksiFaktaPersonal, fn simpanFaktaPersonal, fn tangkapFaktaPersonal |
 | `src/knowledge.ts` | 263 | - | type KnowledgeCategory, iface CachedKnowledge, fn sanitizeKnowledgeText, fn normalizeEntityKey, fn determineCategoryAndTTL |
 | `src/reminder-repeat.ts` | 262 | PENGINGAT BERULANG — aturan pengulangan & perhitungan kemunculan berikutnya. FITUR BARU (permintaan pemilik produk 05 Okt 2026): "ingatkan tiap hari jam 7 minum obat" | type RepeatKind, iface AturanUlang, const NAG_INTERVAL_MINUTES, const NAG_MAX_COUNT, fn deteksiPengulangan |

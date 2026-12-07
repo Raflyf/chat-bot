@@ -108,9 +108,15 @@ export function deteksiPermintaanUbah(teks: string): PermintaanUbah | null {
   const s = asli.toLowerCase();
 
   // Kata pemicu perubahan jadwal.
-  const adaUndur = /\b(?:undur|mundur|diundur|dimundur|tunda|ditunda|tolak\s*waktu|perpanjang|molor|telat)\b/.test(s);
-  const adaMajukan = /\b(?:majukan|majuin|dimajukan|percepat|dipercepat|lebih\s*awal|lebih\s*cepat|geser\s*ke\s*lebih\s*awal)\b/.test(s);
-  const adaGeser = /\b(?:geser|digeser|pindah|dipindah|ubah|diubah|ganti\s*jam|jadwal\s*baru|reschedule|rubah)\b/.test(s);
+  // Objek jadwal eksplisit: memastikan obrolan biasa seperti "mau pindah aja ke claude",
+  // "pindah rumah besok", "ubah gaya ngomong", atau "aku telat 1 jam" tidak salah dianggap
+  // permintaan ubah pengingat (temuan chat nyata 07 Des 2026).
+  const adaObjekJadwal = /\b(?:pengingat|pengingatnya|reminder|jadwal|jadwalnya|alarm|timer|peringatan|peringatannya|rapat|meeting|acara|agenda|rutin)\b/.test(s);
+  const adaRescheduleEksplisit = /\b(?:ganti\s*jam|jadwal\s*baru|reschedule|tolak\s*waktu)\b/.test(s);
+  const adaUndurDasar = /\b(?:undur|mundur|diundur|dimundur|tunda|ditunda|perpanjang)\b/.test(s);
+  const adaMolorTelat = adaObjekJadwal && /\b(?:molor|telat)\b/.test(s);
+  const adaMajukanDasar = /\b(?:majukan|majuin|dimajukan|percepat|dipercepat|lebih\s*awal|lebih\s*cepat|geser\s*ke\s*lebih\s*awal)\b/.test(s);
+  const adaGeserDasar = /\b(?:geser|digeser|pindah(?:in|kan)?|dipindah(?:kan)?|ubah|diubah|rubah)\b/.test(s);
   // ── DIPERBAIKI (06 Okt 2026) ──
   // BUG: pola lama butuh kata "pengingat"/"reminder" PERSIS setelah "hapus".
   // Akibatnya "hapus jadwal rutin" / "hapus jadwal" TIDAK terdeteksi, sehingga
@@ -125,7 +131,9 @@ export function deteksiPermintaanUbah(teks: string): PermintaanUbah | null {
     // "hapus jadwal rutin" / "hapus pengingat untuk bangun" (objek di TENGAH).
     /\b(?:hapus(?:in|kan)?|buang|hilangkan|delete|mati(?:kan|in)|stop|hentikan|nonaktifkan)\b[\w\s]{0,20}\b(?:pengingat|reminder|jadwal|rutin|alarm|timer|peringatan)\b/.test(s);
 
-  if (!adaUndur && !adaMajukan && !adaGeser && !adaBatal) return null;
+  if (!adaUndurDasar && !adaMolorTelat && !adaMajukanDasar && !adaGeserDasar && !adaRescheduleEksplisit && !adaBatal) {
+    return null;
+  }
 
   const semua = /\b(?:semua|seluruh|smua|all)\b/.test(s);
 
@@ -145,6 +153,15 @@ export function deteksiPermintaanUbah(teks: string): PermintaanUbah | null {
   // dan TIDAK ada pola selisih ("satu jam", "30 menit").
   const adaJamAbsolut = /(?:jadi|ke|menjadi|pukul|jam)\s*\d{1,2}(?:[:.]\d{2})?/.test(s) && !/\b(?:undur|mundur|tunda|geser|majukan|majuin|percepat)\s+(?:\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|setengah)?\s*(?:jam|menit)\b/.test(s);
   const waktuBaru = adaJamAbsolut ? parseWaktuAlami(s) : null;
+
+  // Untuk kata kerja umum (pindah/ubah/geser/undur/majukan), wajib ada objek jadwal
+  // ATAU penanda waktu/selisih yang jelas, kecuali frasa reschedule eksplisit / batal.
+  const adaWaktuUbah = selisihMenit !== null || adaJamAbsolut;
+  const adaUndur = adaMolorTelat || (adaUndurDasar && (adaObjekJadwal || adaWaktuUbah));
+  const adaMajukan = adaMajukanDasar && (adaObjekJadwal || adaWaktuUbah);
+  const adaGeser = adaRescheduleEksplisit || (adaGeserDasar && (adaObjekJadwal || adaWaktuUbah));
+
+  if (!adaUndur && !adaMajukan && !adaGeser && !adaBatal) return null;
 
   const aksi: AksiUbah = adaBatal ? 'batal' : adaMajukan ? 'majukan' : adaUndur ? 'undur' : 'geser';
 

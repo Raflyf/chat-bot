@@ -1744,7 +1744,7 @@
  },
  {
   "path": "src/reminder-ubah.ts",
-  "lines": 292,
+  "lines": 309,
   "kind": "src",
   "exports": [
    "iface PengingatRingkas",
@@ -3631,7 +3631,7 @@
  },
  {
   "path": "tests/pengingat-rutin.test.mjs",
-  "lines": 143,
+  "lines": 175,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -3651,7 +3651,8 @@
    "delivery: format pengingat lugas tanpa basa-basi AI (cukup \"⏰ Pengingat: <pesan>\")",
    "hapus: sinonim \"peringatan\" dan kata kerja \"matikan\" terdeteksi sebagai batal dengan target tepat",
    "pilihSemuaTargetBatal menghapus seluruh pengingat duplikat bernama sama sekaligus dan mendukung \"hapus semua pengingat\"",
-   "pengingat grup terlewat >30 menit dilewati dan langsung dilompat ke jadwal berikutnya tanpa kirim telat"
+   "pengingat grup terlewat >30 menit dilewati dan langsung dilompat ke jadwal berikutnya tanpa kirim telat",
+   "obrolan biasa dengan kata pindah/ubah/telat/cepat TIDAK salah ditangkap sebagai ubah pengingat"
   ]
  },
  {
