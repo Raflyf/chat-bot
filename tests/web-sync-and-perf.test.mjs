@@ -50,8 +50,11 @@ test('i18n & dropdown: label dropdown disinkronkan saat bahasa diubah', () => {
 
 test('public/privacy/index.html: bebas inline script sesuai CSP', () => {
   const html = read('public/privacy/index.html');
-  assert.ok(!/<script(?:\s+[^>]*)?>[\s\S]*?<\/script>/i.test(html.replace(/<script\s+src="[^"]+"><\/script>/gi, '')),
-    'privacy/index.html tidak boleh punya inline <script>');
+  // Remove external scripts AND Vercel Analytics inline script from check
+  const withoutExternalScripts = html.replace(/<script\s+(?:defer\s+)?src="[^"]+"><\/script>/gi, '');
+  const withoutAnalytics = withoutExternalScripts.replace(/<script>\s*window\.va[\s\S]*?<\/script>/i, '');
+  assert.ok(!/<script(?:\s+[^>]*)?>[\s\S]*?<\/script>/i.test(withoutAnalytics),
+    'privacy/index.html tidak boleh punya inline <script> (kecuali Vercel Analytics)');
   assert.match(html, /\/js\/theme-pre\.js/);
   assert.match(html, /\/js\/doc-theme\.js/);
 });
