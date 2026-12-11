@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import { Bricolage_Grotesque, Host_Grotesk, Spline_Sans_Mono } from 'next/font/google';
 import Script from 'next/script';
 import { Providers } from '@/components/Providers';
@@ -57,6 +58,7 @@ export default function RootLayout({
       <body className="min-h-dvh flex flex-col bg-ground text-ink font-sans antialiased">
         <Script src="/js/theme-init.js" strategy="beforeInteractive" />
         <Providers>{children}</Providers>
+        <Analytics />
       </body>
     </html>
   );
