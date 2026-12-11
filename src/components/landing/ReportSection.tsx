@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AnimatedCheckIcon } from '@/components/icons/SwitchboardIcons';
+import {
+  MagneticWrap,
+  ScrollReveal,
+  SPRING_TACTILE,
+} from '@/components/motion/MotionPrimitives';
 import { useI18n } from '@/lib/i18n';
 
 const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
@@ -185,123 +191,152 @@ export function ReportSection() {
   return (
     <section
       id="lapor"
-      className="mx-auto w-full max-w-[1220px] px-4 py-14 sm:px-6 lg:py-20"
+      className="mx-auto w-full max-w-[1220px] px-4 py-16 sm:px-6 lg:py-24"
       aria-labelledby="lapor-heading"
     >
-      <div className="grid gap-8 rounded-2xl bg-[var(--surface)] p-5 sm:p-8 lg:grid-cols-12">
-        <div className="flex flex-col justify-between gap-4 lg:col-span-5">
-          <div>
-            <h2
-              id="lapor-heading"
-              className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl"
-            >
-              {t('lapor.heading')}
-            </h2>
-            <p className="mt-3 max-w-[48ch] text-base leading-relaxed text-[var(--ink)]">
-              {t('lapor.subheading')}
-            </p>
-          </div>
-
-          <p className="max-w-[48ch] rounded-lg bg-[var(--bg)] p-4 text-sm leading-relaxed text-[var(--ink-muted)]">
-            {t('lapor.note')}
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className={`t-shake lg:col-span-7 space-y-4 ${shaking ? 'is-shaking' : ''}`}
-        >
-          <div>
-            <label
-              htmlFor="lapor-pesan"
-              className="block text-sm font-semibold text-[var(--ink)]"
-            >
-              {t('lapor.label')} <span className="text-[var(--accent)]">*</span>
-            </label>
-            <textarea
-              ref={pesanRef}
-              id="lapor-pesan"
-              name="pesan"
-              rows={5}
-              required
-              value={pesan}
-              onChange={(e) => setPesan(e.target.value)}
-              placeholder={t('lapor.placeholder')}
-              className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[var(--accent)] focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="lapor-gambar"
-              className="block text-sm font-semibold text-[var(--ink)]"
-            >
-              {t('lapor.labelFile')}
-            </label>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
-              <input
-                ref={fileInputRef}
-                id="lapor-gambar"
-                name="gambar"
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                onChange={handleFileChange}
-                className="block min-h-11 max-w-full cursor-pointer rounded-lg bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--ink-muted)] file:mr-3 file:rounded file:border-0 file:bg-[var(--surface-sunken)] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-[var(--ink)]"
-              />
-              {attachment && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    resetAttachment();
-                    setStatusText('');
-                    setStatusKind('idle');
-                  }}
-                  className="inline-flex min-h-11 items-center rounded-lg bg-[var(--bg)] px-3.5 text-sm font-semibold text-[var(--stop)] hover:bg-[var(--stop-soft)]"
-                >
-                  {t('lapor.hapusFile')}
-                </button>
-              )}
+      <ScrollReveal direction="scale" amount={0.15}>
+        <div className="grid gap-8 rounded-2xl bg-[var(--surface)] p-5 sm:p-8 lg:grid-cols-12">
+          <ScrollReveal direction="left" delay={0.05} className="flex flex-col justify-between gap-4 lg:col-span-5">
+            <div>
+              <h2
+                id="lapor-heading"
+                className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[var(--ink)] sm:text-4xl"
+              >
+                {t('lapor.heading')}
+              </h2>
+              <p className="mt-3 max-w-[48ch] text-base leading-relaxed text-[var(--ink-muted)]">
+                {t('lapor.subheading')}
+              </p>
             </div>
-            <p className="mt-1.5 text-sm text-[var(--ink-muted)]">{t('lapor.hintFile')}</p>
 
-            {attachment && (
-              <div className="mt-3 overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-2">
-                <img
-                  src={attachment}
-                  alt="Pratinjau lampiran laporan"
-                  className="max-h-48 rounded object-contain"
+            <p className="max-w-[48ch] rounded-xl bg-[var(--bg)] p-4 text-sm leading-relaxed text-[var(--ink-muted)]">
+              {t('lapor.note')}
+            </p>
+          </ScrollReveal>
+
+          <ScrollReveal direction="right" delay={0.1} className="lg:col-span-7">
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className={`t-shake space-y-4 ${shaking ? 'is-shaking' : ''}`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="lapor-pesan"
+                    className="block text-sm font-semibold text-[var(--ink)]"
+                  >
+                    {t('lapor.label')} <span className="text-[var(--accent)]">*</span>
+                  </label>
+                  <span className="text-[12px] text-[var(--ink-faint)] tabular-nums">
+                    {pesan.length} / 8000
+                  </span>
+                </div>
+                <textarea
+                  ref={pesanRef}
+                  id="lapor-pesan"
+                  name="pesan"
+                  rows={5}
+                  required
+                  value={pesan}
+                  onChange={(e) => setPesan(e.target.value)}
+                  placeholder={t('lapor.placeholder')}
+                  className="mt-1.5 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] transition-colors focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
-            )}
-          </div>
 
-          <div className="flex flex-wrap items-center gap-4 pt-1">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60 active:scale-[0.98]"
-            >
-              {submitting ? t('lapor.sending') : t('lapor.kirim')}
-            </button>
+              <div>
+                <label
+                  htmlFor="lapor-gambar"
+                  className="block text-sm font-semibold text-[var(--ink)]"
+                >
+                  {t('lapor.labelFile')}
+                </label>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                  <input
+                    ref={fileInputRef}
+                    id="lapor-gambar"
+                    name="gambar"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleFileChange}
+                    className="block min-h-11 max-w-full cursor-pointer rounded-lg bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--ink-muted)] file:mr-3 file:rounded file:border-0 file:bg-[var(--surface-sunken)] file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-[var(--ink)]"
+                  />
+                  {attachment && (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => {
+                        resetAttachment();
+                        setStatusText('');
+                        setStatusKind('idle');
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-lg bg-[var(--bg)] px-3.5 text-sm font-semibold text-[var(--stop)] hover:bg-[var(--stop-soft)]"
+                    >
+                      {t('lapor.hapusFile')}
+                    </motion.button>
+                  )}
+                </div>
+                <p className="mt-1.5 text-sm text-[var(--ink-muted)]">{t('lapor.hintFile')}</p>
 
-            <div
-              role="status"
-              aria-live="polite"
-              className={`flex items-center gap-1.5 text-xs font-semibold ${
-                statusKind === 'ok'
-                  ? 'text-[var(--ok)]'
-                  : statusKind === 'error'
-                    ? 'text-[var(--stop)]'
-                    : 'text-[var(--ink-muted)]'
-              }`}
-            >
-              {statusKind === 'ok' && <AnimatedCheckIcon className="h-4 w-4 shrink-0" />}
-              <span>{statusText}</span>
-            </div>
-          </div>
-        </form>
-      </div>
+                <AnimatePresence>
+                  {attachment && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={SPRING_TACTILE}
+                      className="mt-3 overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] p-2"
+                    >
+                      <img
+                        src={attachment}
+                        alt="Pratinjau lampiran laporan"
+                        className="max-h-48 rounded object-contain"
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
+                <MagneticWrap strength={8}>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
+                  >
+                    {submitting ? t('lapor.sending') : t('lapor.kirim')}
+                  </button>
+                </MagneticWrap>
+
+                <AnimatePresence mode="wait">
+                  {statusText && (
+                    <motion.div
+                      key={`${statusKind}-${statusText}`}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={SPRING_TACTILE}
+                      role="status"
+                      aria-live="polite"
+                      className={`flex items-center gap-1.5 text-xs font-semibold ${
+                        statusKind === 'ok'
+                          ? 'text-[var(--ok)]'
+                          : statusKind === 'error'
+                            ? 'text-[var(--stop)]'
+                            : 'text-[var(--ink-muted)]'
+                      }`}
+                    >
+                      {statusKind === 'ok' && <AnimatedCheckIcon className="h-4 w-4 shrink-0" />}
+                      <span>{statusText}</span>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </form>
+          </ScrollReveal>
+        </div>
+      </ScrollReveal>
     </section>
   );
 }

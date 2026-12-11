@@ -1309,7 +1309,7 @@
  },
  {
   "path": "src/components/landing/CapabilityShowcase.tsx",
-  "lines": 209,
+  "lines": 306,
   "kind": "src",
   "exports": [
    "fn CapabilityShowcase"
@@ -1318,6 +1318,7 @@
    "react",
    "motion/react",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/lib/bot-catalog",
    "@/lib/i18n"
   ],
@@ -1325,7 +1326,7 @@
  },
  {
   "path": "src/components/landing/ChatPreview.tsx",
-  "lines": 169,
+  "lines": 537,
   "kind": "src",
   "exports": [
    "fn ChatPreview"
@@ -1334,13 +1335,14 @@
    "react",
    "motion/react",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/lib/i18n"
   ],
   "tests": []
  },
  {
   "path": "src/components/landing/LandingView.tsx",
-  "lines": 190,
+  "lines": 247,
   "kind": "src",
   "exports": [
    "fn LandingView"
@@ -1352,6 +1354,7 @@
    "motion/react",
    "@/components/SiteHeader",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/components/landing/ChatPreview",
    "@/components/landing/CapabilityShowcase",
    "@/components/landing/ReportSection",
@@ -1376,15 +1379,37 @@
  },
  {
   "path": "src/components/landing/ReportSection.tsx",
-  "lines": 308,
+  "lines": 343,
   "kind": "src",
   "exports": [
    "fn ReportSection"
   ],
   "imports": [
    "react",
+   "motion/react",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/motion/MotionPrimitives.tsx",
+  "lines": 226,
+  "kind": "src",
+  "exports": [
+   "const SPRING_TACTILE",
+   "const SPRING_BOUNCY",
+   "const EASE_OUT_EXPO",
+   "fn ScrollProgressBar",
+   "fn KineticHeadline",
+   "fn ScrollReveal",
+   "fn MagneticWrap",
+   "fn TiltStage"
+  ],
+  "imports": [
+   "react",
+   "motion/react"
   ],
   "tests": []
  },
@@ -1405,7 +1430,7 @@
  },
  {
   "path": "src/components/SiteHeader.tsx",
-  "lines": 105,
+  "lines": 133,
   "kind": "src",
   "exports": [
    "iface HealthBannerState",
@@ -1414,7 +1439,9 @@
   "imports": [
    "react",
    "next/link",
+   "motion/react",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/lib/theme",
    "@/lib/i18n"
   ],

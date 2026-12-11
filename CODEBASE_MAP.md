@@ -20,9 +20,9 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | rust | 1 | 541 |
 | scripts | 19 | 3378 |
 | sql | 28 | 2958 |
-| src | 100 | 51267 |
+| src | 101 | 52078 |
 | tests | 104 | 11440 |
-| **total** | **253** | **69596** |
+| **total** | **254** | **70407** |
 
 ## Titik masuk
 
@@ -99,6 +99,7 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/components/dashboard/DashboardView.tsx` | 583 | - | fn DashboardView |
 | `src/api-handlers/dataset.ts` | 582 | - | iface DatasetPair, fn formatLocalComponents, fn handler |
 | `src/memory.ts` | 566 | - | iface ChatContext, fn withChatLock, fn adalahTestChatId, fn invalidateContextCache, fn updateContextCache |
+| `src/components/landing/ChatPreview.tsx` | 537 | - | fn ChatPreview |
 | `src/components/dashboard/AuthGateModal.tsx` | 522 | - | fn AuthGateModal |
 | `src/bot_memory.ts` | 517 | Memori bot yang tumbuh sendiri. KENAPA MODUL INI ADA: Sebelumnya tebak-tebakan (dan gombalan) disimpan sebagai konstanta di kode. | type MemoryKind, iface MemoryItem, fn slugify, fn memoryKey, fn saveMemoryItem |
 | `src/limits.ts` | 484 | Batas kuota LIVE dari endpoint resmi tiap provider. Kenapa modul ini ada: sebelumnya limit di-hardcode di .env dan TERBUKTI SALAH untuk beberapa provider (temuan audit v0.49): | iface LiveLimit, fn geminiDocumentedLimits, fn dreampromptingDocumentedLimits, fn getCachedLimits, fn fetchOpenRouterLimits |
@@ -114,37 +115,37 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/env.ts` | 363 | - | const config, fn assertRuntime |
 | `src/api-handlers/admin-otp.ts` | 362 | - | fn handler |
 | `src/db.ts` | 356 | - | fn db, fn saveMessage, fn isMessageProcessed, fn markMessageProcessed, fn claimIncomingMessage |
+| `src/components/landing/ReportSection.tsx` | 343 | - | fn ReportSection |
 | `src/api-handlers/baileys-backup.ts` | 333 | - | iface BaileysBackupHandlerDeps, fn createBaileysBackupHandler |
 | `src/bot_growth.ts` | 328 | Pertumbuhan memori bot: cari dari internet, simpan ke memori. KENAPA MODUL INI ADA: Pemilik produk meminta bot tumbuh sendiri: | fn extractUrlsFromSearch, fn growMemory, fn getOrGrowMemory, fn needsGrowth |
 | `src/reminder-ubah.ts` | 309 | UBAH / UNDUR / BATALKAN PENGINGAT. MASALAH (temuan pemilik produk 05 Okt 2026): "jika user bilang 'waktu rapat di undur 1 jam jadi jam 10 sampai jam 11', | iface PengingatRingkas, type AksiUbah, iface PermintaanUbah, fn daftarPengingatPending, fn ubahPengingat |
-| `src/components/landing/ReportSection.tsx` | 308 | - | fn ReportSection |
+| `src/components/landing/CapabilityShowcase.tsx` | 306 | - | fn CapabilityShowcase |
 | `src/games/cards.ts` | 304 | MESIN GAME — kartu, papan, dadu, dan aturan permainan. KENAPA MODUL INI ADA: Sebelumnya bot MENGARANG saat diajak main (UNO/kartu/catur) karena tidak ada | type Jenis, type Nilai, iface Kartu, const SIMBOL, const NILAI_ANGKA |
 | `src/user_facts.ts` | 277 | PENANGKAP FAKTA PERSONAL USER (permintaan pemilik produk 06 Okt 2026): "buat agar bot bisa menangkap personality, kesukaan, dan lainnya dari user, simpan di database" | const PENANDA_FAKTA, iface FaktaPersonal, fn deteksiFaktaPersonal, fn simpanFaktaPersonal, fn tangkapFaktaPersonal |
 | `src/knowledge.ts` | 263 | - | type KnowledgeCategory, iface CachedKnowledge, fn sanitizeKnowledgeText, fn normalizeEntityKey, fn determineCategoryAndTTL |
 | `src/reminder-repeat.ts` | 262 | PENGINGAT BERULANG — aturan pengulangan & perhitungan kemunculan berikutnya. FITUR BARU (permintaan pemilik produk 05 Okt 2026): "ingatkan tiap hari jam 7 minum obat" | type RepeatKind, iface AturanUlang, const NAG_INTERVAL_MINUTES, const NAG_MAX_COUNT, fn deteksiPengulangan |
 | `src/sticker-manifest.ts` | 262 | Manifest stiker: emoji -> nama file di public/stickers/, PLUS teks & konsep. DILABELI MANUAL (bukan model API) dengan membaca TEKS di setiap stiker lebih dulu, baru konsep gambarny | const STICKER_MANIFEST, const STICKER_INFO, const EDGY_STICKER_EMOJIS |
 | `src/commands.ts` | 257 | DAFTAR PERINTAH BOT — SATU SUMBER KEBENARAN. KENAPA MODUL INI ADA (permintaan pemilik produk 16 Okt 2026): "saya ingin ketika / gini itu muncul semua list fitur yg ada secara lengk | iface PerintahBot, const PERINTAH_BOT, const PERINTAH_BERARGUMEN, const PERINTAH_BANTUAN, const PERINTAH_DIGABUNG |
+| `src/components/landing/LandingView.tsx` | 247 | - | fn LandingView |
 | `src/components/landing/RelaySimulator.tsx` | 242 | - | fn RelaySimulator |
 | `src/app/globals.css` | 230 | - | - |
 | `src/components/dashboard/ModelMatrixPanel.tsx` | 227 | - | fn ModelMatrixPanel |
+| `src/components/motion/MotionPrimitives.tsx` | 226 | - | const SPRING_TACTILE, const SPRING_BOUNCY, const EASE_OUT_EXPO, fn ScrollProgressBar, fn KineticHeadline |
 | `src/types/dashboard.ts` | 218 | - | iface AuthStateResponse, iface KeyDetailItem, iface ProviderPoolItem, iface ModelCatalogItem, iface StatsResponse |
 | `src/reminder-multihari.ts` | 216 | PENGINGAT MULTI-HARI (H-N) — "ingatkan 3, 2, 1 hari sebelum" PERMINTAAN PEMILIK PRODUK (09 Okt 2026): "reminder setiap 3, 2, 1 hari senelummnya" | iface PermintaanMultiHari, fn deteksiMultiHari, fn susunDaftarPengingat |
-| `src/components/landing/CapabilityShowcase.tsx` | 209 | - | fn CapabilityShowcase |
 | `src/whatsapp_session.ts` | 203 | - | iface RestoreSessionOptions, fn isRemoteFileNewer, fn restoreSessionFromSupabase, fn syncSessionDirToSupabase, fn clearSessionInSupabase |
-| `src/components/landing/LandingView.tsx` | 190 | - | fn LandingView |
 | `src/api-handlers/cron/reminders.ts` | 185 | - | fn handler |
 | `src/ringkasan.ts` | 184 | RINGKASAN PERIODIK, laporan bulanan/mingguan di chat. KENAPA (audit 05 Okt 2026): user harus membuka dashboard atau bertanya satu per satu untuk tahu kondisi datanya. Dengan `/ring | iface OpsiRingkasan, fn susunRingkasan, fn mintaRingkasan |
-| `src/components/landing/ChatPreview.tsx` | 169 | - | fn ChatPreview |
 | `src/documents.ts` | 164 | SIMPAN DOKUMEN — teks hasil ekstraksi PDF/Word agar bisa DIAUDIT. KENAPA (permintaan pemilik produk, 09 Okt 2026): "apalah bot benar menjelaskan isi pdf nya? coba kamu cek isi pdf  | iface DokumenTersimpan, fn simpanDokumen, fn dokumenTerakhir, fn ekstrakTeksDokumen, fn ekstrakTeksPdf |
 | `src/lib/bot-catalog.ts` | 163 | - | iface CuratedStickerItem, iface CommandShowcaseItem, iface MultimodalTrack, const CURATED_STICKERS, const COMMAND_SHOWCASE |
 | `src/lib/vercel-bridge.ts` | 156 | - | type LegacyVercelHandler, iface BridgeOptions, fn bridgeVercelHandler |
 | `src/markers.ts` | 146 | Sinyal durable antar-giliran percakapan yang disimpan di kolom `feedback` tabel messages (tanpa menambah kolom baru / mengotori data). Mengapa perlu: balasan bot diproduksi oleh mo | iface DurableMarkers, fn encodeMarkers, fn stripRiddleMarker, fn isVnMarker, fn stripVnMarker |
 | `src/app/privacy/page.tsx` | 145 | - | fn PrivacyPage |
 | `src/chat_id.ts` | 138 | NORMALISASI chat_id — SATU SUMBER untuk SELURUH APLIKASI. MASALAH YANG DIPERBAIKI (temuan pemilik produk 09 Okt 2026): chat_id TIDAK KONSISTEN antar tabel: | fn normChatId, fn nomorWhatsApp, const BAILEYS_CHAT_PREFIX, const BAILEYS_GROUP_PREFIX, fn baileysGroupChatKey |
+| `src/components/SiteHeader.tsx` | 133 | - | iface HealthBannerState, fn SiteHeader |
 | `src/logger.ts` | 129 | Logger terstruktur tanpa dependensi eksternal (single-line JSON). CATATAN MIGRASI: Saat ini logger hanya dipasang di entrypoint (src/index.ts) dan endpoint webhook (api/webhook.ts, | type LogLevel, iface LogContext, iface Logger, fn log, fn logInfo |
 | `src/cooldown.ts` | 119 | COOLDOWN PROVIDER PERSISTEN. KENAPA MODUL INI ADA (audit 05 Okt 2026): Cooldown key provider sebelumnya hanya di MEMORI (`keyCooldownMap`). Pada | fn cooldownMemori, fn setCooldown, fn hapusCooldown, fn hidrasiCooldown, fn mulaiHidrasiLatar |
 | `src/api-handlers/health.ts` | 116 | ENDPOINT HEALTH CHECK — /api/health KENAPA: sebelumnya tidak ada cara cepat memeriksa apakah sistem hidup dan komponennya sehat. Dengan endpoint ini, uptime monitor gratis (UptimeR | fn handler |
-| `src/components/SiteHeader.tsx` | 105 | - | iface HealthBannerState, fn SiteHeader |
 | `src/group_db.ts` | 105 | ROUTER TABEL GRUP vs PRIVAT — pemisahan database fisik & logis. Saat `sql/migrate_v35_group_database.sql` sudah dijalankan di Supabase, seluruh chat grup otomatis memakai tabel `gr | type GroupTableBase, fn isTableMissingError, fn hasDedicatedGroupTables, fn resolveTableName, fn markGroupTablesUnavailable |
 | `src/api-handlers/cron/backup.ts` | 103 | - | fn handler |
 | `src/api-handlers/whatsapp.ts` | 103 | - | const maxDuration, const config, fn handler |

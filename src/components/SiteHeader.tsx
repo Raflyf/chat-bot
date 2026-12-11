@@ -2,12 +2,14 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   GlobeLangIcon,
   RelayMark,
   ThemeMoonIcon,
   ThemeSunIcon,
 } from '@/components/icons/SwitchboardIcons';
+import { ScrollProgressBar, SPRING_TACTILE } from '@/components/motion/MotionPrimitives';
 import { useTheme } from '@/lib/theme';
 import { useI18n } from '@/lib/i18n';
 
@@ -34,9 +36,14 @@ export function SiteHeader({ health, compact = false }: SiteHeaderProps) {
           href="/"
           className="group flex min-h-11 items-center gap-3 rounded-lg pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--surface)] text-[var(--ink)] transition-transform duration-200 group-hover:-translate-y-0.5">
+          <motion.span
+            whileHover={{ rotate: -8, scale: 1.08 }}
+            whileTap={{ scale: 0.94 }}
+            transition={SPRING_TACTILE}
+            className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--surface)] text-[var(--ink)]"
+          >
             <RelayMark className="h-6 w-6" />
-          </span>
+          </motion.span>
           <span className="flex flex-col leading-tight">
             <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--ink)]">
               FreeAIBot
@@ -49,7 +56,10 @@ export function SiteHeader({ health, compact = false }: SiteHeaderProps) {
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           {!compact && (
-            <div
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={SPRING_TACTILE}
               className={`status-pill hidden items-center gap-2 rounded-md px-3 py-1.5 text-[13px] font-semibold sm:inline-flex ${
                 isMaint
                   ? 'status-pill--warn bg-[var(--warn-soft)] text-[var(--warn)]'
@@ -68,37 +78,55 @@ export function SiteHeader({ health, compact = false }: SiteHeaderProps) {
                 }`}
               />
               <span>{isMaint ? t('nav.maint') : t('nav.status')}</span>
-            </div>
+            </motion.div>
           )}
 
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.94 }}
+            transition={SPRING_TACTILE}
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md bg-[var(--surface)] px-3 text-[13px] font-semibold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-sunken)] active:scale-[0.98]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md bg-[var(--surface)] px-3 text-[13px] font-semibold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-sunken)]"
           >
-            {theme === 'dark' ? (
-              <ThemeSunIcon className="h-4 w-4" />
-            ) : (
-              <ThemeMoonIcon className="h-4 w-4" />
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={theme}
+                initial={{ opacity: 0, rotate: -45, scale: 0.85 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: 45, scale: 0.85 }}
+                transition={{ duration: 0.16 }}
+                className="inline-flex"
+              >
+                {theme === 'dark' ? (
+                  <ThemeSunIcon className="h-4 w-4" />
+                ) : (
+                  <ThemeMoonIcon className="h-4 w-4" />
+                )}
+              </motion.span>
+            </AnimatePresence>
             <span className="hidden sm:inline">
               {theme === 'dark' ? t('nav.themeLight') : t('nav.themeDark')}
             </span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.94 }}
+            transition={SPRING_TACTILE}
             onClick={toggleLang}
             aria-label={t('nav.langSwitch')}
             title={t('nav.langSwitch')}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md bg-[var(--surface)] px-3 text-[13px] font-semibold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-sunken)] active:scale-[0.98]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md bg-[var(--surface)] px-3 text-[13px] font-semibold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-sunken)]"
           >
             <GlobeLangIcon className="h-4 w-4" />
             <span className="font-semibold uppercase tabular-nums">{lang}</span>
-          </button>
+          </motion.button>
         </div>
       </div>
+      {!compact && <ScrollProgressBar />}
     </header>
   );
 }
