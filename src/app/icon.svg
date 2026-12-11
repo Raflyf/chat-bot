@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FreeAIBot">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#111315" stroke="#2A3038" stroke-width="2" />
+  <path
+    d="M16 18.5C16 16.015 18.015 14 20.5 14H44C46.209 14 48 15.791 48 18V21.5C48 22.605 47.105 23.5 46 23.5H25.5V48.5C25.5 49.7 24.1 50.35 23.15 49.6L16.85 44.6C16.31 44.17 16 43.52 16 42.84V18.5Z"
+    fill="#F2F2F0"
+  />
+  <rect x="29.5" y="28.5" width="18.5" height="8.5" rx="4.25" fill="#F05D37" />
+  <rect x="29.5" y="41.5" width="11.5" height="8" rx="4" fill="#8D96A3" />
+</svg>

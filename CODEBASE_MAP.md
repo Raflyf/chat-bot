@@ -20,9 +20,9 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | rust | 1 | 541 |
 | scripts | 16 | 2932 |
 | sql | 28 | 2958 |
-| src | 102 | 52786 |
+| src | 102 | 52787 |
 | tests | 104 | 11440 |
-| **total** | **252** | **70669** |
+| **total** | **252** | **70670** |
 
 ## Titik masuk
 
@@ -146,7 +146,7 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/logger.ts` | 129 | Logger terstruktur tanpa dependensi eksternal (single-line JSON). CATATAN MIGRASI: Saat ini logger hanya dipasang di entrypoint (src/index.ts) dan endpoint webhook (api/webhook.ts, | type LogLevel, iface LogContext, iface Logger, fn log, fn logInfo |
 | `src/cooldown.ts` | 119 | COOLDOWN PROVIDER PERSISTEN. KENAPA MODUL INI ADA (audit 05 Okt 2026): Cooldown key provider sebelumnya hanya di MEMORI (`keyCooldownMap`). Pada | fn cooldownMemori, fn setCooldown, fn hapusCooldown, fn hidrasiCooldown, fn mulaiHidrasiLatar |
 | `src/api-handlers/health.ts` | 116 | ENDPOINT HEALTH CHECK — /api/health KENAPA: sebelumnya tidak ada cara cepat memeriksa apakah sistem hidup dan komponennya sehat. Dengan endpoint ini, uptime monitor gratis (UptimeR | fn handler |
-| `src/components/icons/SwitchboardIcons.tsx` | 112 | - | fn RelayMark, fn WhatsAppCarrierIcon, fn TelegramCarrierIcon, fn ThemeSunIcon, fn ThemeMoonIcon |
+| `src/components/icons/SwitchboardIcons.tsx` | 113 | - | fn RelayMark, fn WhatsAppCarrierIcon, fn TelegramCarrierIcon, fn ThemeSunIcon, fn ThemeMoonIcon |
 | `src/group_db.ts` | 105 | ROUTER TABEL GRUP vs PRIVAT — pemisahan database fisik & logis. Saat `sql/migrate_v35_group_database.sql` sudah dijalankan di Supabase, seluruh chat grup otomatis memakai tabel `gr | type GroupTableBase, fn isTableMissingError, fn hasDedicatedGroupTables, fn resolveTableName, fn markGroupTablesUnavailable |
 | `src/api-handlers/cron/backup.ts` | 103 | - | fn handler |
 | `src/api-handlers/whatsapp.ts` | 103 | - | const maxDuration, const config, fn handler |

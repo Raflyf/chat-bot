@@ -7,16 +7,17 @@ interface IconProps {
 export function RelayMark({ className = 'w-7 h-7' }: IconProps) {
   return (
     <svg
-      viewBox="0 0 32 32"
+      viewBox="0 0 64 64"
       fill="none"
       aria-hidden="true"
       className={className}
     >
-      <rect x="2" y="4" width="28" height="3.5" rx="1" fill="currentColor" opacity="1" />
-      <rect x="2" y="10" width="23" height="3.5" rx="1" fill="currentColor" opacity="0.78" />
-      <rect x="2" y="16" width="18" height="3.5" rx="1" fill="currentColor" opacity="0.56" />
-      <rect x="2" y="22" width="13" height="3.5" rx="1" fill="currentColor" opacity="0.36" />
-      <circle cx="26.5" cy="23.5" r="3.5" fill="var(--accent)" />
+      <path
+        d="M14 17.5C14 14.462 16.462 12 19.5 12H46C48.761 12 51 14.239 51 17V21C51 22.381 49.881 23.5 48.5 23.5H25.5V50.2C25.5 51.65 23.82 52.45 22.68 51.55L15.1 45.55C14.4 45 14 44.16 14 43.27V17.5Z"
+        fill="currentColor"
+      />
+      <rect x="30" y="29" width="21" height="9.5" rx="4.75" fill="var(--accent)" />
+      <rect x="30" y="43" width="13" height="9" rx="4.5" fill="currentColor" opacity="0.45" />
     </svg>
   );
 }

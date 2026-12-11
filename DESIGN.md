@@ -4,7 +4,7 @@
 Reading this as a three-surface system (`/` Conversational Showcase & Report Form, `/dashboard` Operate Switchboard Console, `/privacy` Read) for FreeAIBot users and its operator, in a **Taktil Switchboard & Relay** visual system (matte obsidian charcoal `#111315` default dark mode and warm limestone `#F4F4F2` optional light mode, signal vermilion `#F05D37`/`#A82E0E` + carrier WhatsApp/Telegram greens/blues), dial **ENERGY 3 / RHYTHM 3 / MOTION 2-3**.
 
 ## Bahasa Visual & Identitas
-- **Motif Struktural**: 6 batang relai bertingkat (diambil langsung dari mark merek `public/favicon.svg`) sebagai representasi fisik jalur failover AI multi-provider dan transisi antar tier.
+- **Motif Struktural**: Monogram geometris **F** dengan ekor gelembung obrolan + palang relai vermilion (`#F05D37`) dan node kanal balasan (`public/favicon.svg` & `RelayMark`), merepresentasikan asisten percakapan dua arah dengan relai AI aktif.
 - **Anti-Slop Decisions**:
   - Tidak memakai gradien biru-ungu/cyan-ungu generik, halo neon di semua kartu, kartu bento seragam, eyebrow pill di atas H1, icon Sparkle/Orb/Robot, atau em-dash (`—`).
   - Pemisahan hirarki dicapai lewat perubahan nada permukaan (`--bg` -> `--surface` -> `--surface-sunken`), tipografi bertingkat, garis presisi 1px bertindak sebagai relai teknik, dan bayangan elevasi terarah hanya pada elemen mengambang (dialog/popover).
