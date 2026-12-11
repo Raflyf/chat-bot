@@ -1,10 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AnimatedCheckIcon,
   RefreshSpinIcon,
 } from '@/components/icons/SwitchboardIcons';
+import {
+  EASE_OUT_EXPO,
+  ScrollReveal,
+  SPRING_BOUNCY,
+  SPRING_TACTILE,
+} from '@/components/motion/MotionPrimitives';
 import { useI18n } from '@/lib/i18n';
 import {
   exportDatasetCsvWasm,
@@ -144,12 +151,15 @@ export function DatasetExplorerPanel({
 
   useEffect(() => {
     if (!selectedPair) return;
-    closeBtnRef.current?.focus();
+    const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), 100);
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') setSelectedPair(null);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [selectedPair]);
 
   const handleCopy = async (kind: 'prompt' | 'reply', text: string) => {
@@ -227,384 +237,453 @@ export function DatasetExplorerPanel({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl bg-[var(--surface)] p-4 sm:p-5">
-        <div className="flex flex-col gap-3 pb-4 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--ink)]">
-              {t('dash.dataset.title')}
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-              {t('dash.dataset.desc')}
-            </p>
-          </div>
+      <ScrollReveal direction="up">
+        <section className="rounded-2xl bg-[var(--surface)] p-4 sm:p-5">
+          <div className="flex flex-col gap-3 pb-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--ink)]">
+                {t('dash.dataset.title')}
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
+                {t('dash.dataset.desc')}
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleDownloadCsv}
-              disabled={displayedPairs.length === 0 || downloadingType !== null}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span>
-                {downloadingType === 'csv'
-                  ? isEn
-                    ? 'Building CSV...'
-                    : 'Menyusun CSV...'
-                  : t('dash.dataset.downloadCsv')}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadJsonl}
-              disabled={downloadingType !== null}
-              className="inline-flex min-h-10 items-center gap-2 rounded-md bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <span>
-                {downloadingType === 'jsonl'
-                  ? isEn
-                    ? 'Exporting JSONL...'
-                    : 'Mengekspor JSONL...'
-                  : t('dash.dataset.downloadJsonl')}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Search & filters */}
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="md:col-span-6">
-            <label htmlFor="dataset-search" className="sr-only">
-              {t('dash.dataset.searchPh')}
-            </label>
-            <input
-              id="dataset-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('dash.dataset.searchPh')}
-              className="min-h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            />
-          </div>
-
-          <div
-            role="group"
-            aria-label={isEn ? 'Chat scope filter' : 'Filter cakupan obrolan'}
-            className="flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg)] p-1 md:col-span-3"
-          >
-            {(
-              [
-                { key: 'all', id: 'Semua', en: 'All' },
-                { key: 'private', id: 'Privat', en: 'Private' },
-                { key: 'group', id: 'Grup', en: 'Group' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.key}
+            <div className="flex flex-wrap items-center gap-2">
+              <motion.button
                 type="button"
-                onClick={() => setScope(opt.key)}
-                className={`min-h-9 flex-1 rounded px-2 text-xs font-semibold transition-colors ${
-                  scope === opt.key
-                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                }`}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_TACTILE}
+                onClick={handleDownloadCsv}
+                disabled={displayedPairs.length === 0 || downloadingType !== null}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isEn ? opt.en : opt.id}
-              </button>
-            ))}
+                <span>
+                  {downloadingType === 'csv'
+                    ? isEn
+                      ? 'Building CSV...'
+                      : 'Menyusun CSV...'
+                    : t('dash.dataset.downloadCsv')}
+                </span>
+              </motion.button>
+              <motion.button
+                type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_TACTILE}
+                onClick={handleDownloadJsonl}
+                disabled={downloadingType !== null}
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--accent)] px-3.5 text-xs font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <span>
+                  {downloadingType === 'jsonl'
+                    ? isEn
+                      ? 'Exporting JSONL...'
+                      : 'Mengekspor JSONL...'
+                    : t('dash.dataset.downloadJsonl')}
+                </span>
+              </motion.button>
+            </div>
           </div>
 
-          <div className="md:col-span-3">
-            <label htmlFor="dataset-model-select" className="sr-only">
-              {isEn ? 'Filter by model' : 'Filter berdasarkan model'}
-            </label>
-            <select
-              id="dataset-model-select"
-              value={modelFilter}
-              onChange={(e) => setModelFilter(e.target.value)}
-              className="min-h-11 w-full rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)]"
-            >
-              <option value="all">{isEn ? 'All models' : 'Semua model'}</option>
-              {modelOptions.map((m) => (
-                <option key={m.name} value={m.name}>
-                  {m.name} ({m.count})
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Rust WASM telemetry strip */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[var(--surface-sunken)] px-3.5 py-2 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)]">
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${
-                  wasmSummary?.engine === 'rust-wasm' ? 'bg-[var(--ok)]' : 'bg-[var(--warn)]'
-                }`}
+          {/* Search & filters */}
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-12">
+            <div className="md:col-span-6">
+              <label htmlFor="dataset-search" className="sr-only">
+                {t('dash.dataset.searchPh')}
+              </label>
+              <input
+                id="dataset-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('dash.dataset.searchPh')}
+                className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
               />
-              {wasmSummary?.engine === 'rust-wasm' ? 'Rust WASM' : 'TS Fallback'}
-            </span>
-            {wasmSummary && (
-              <>
-                <span className="tabular-nums font-medium text-[var(--ink-muted)]">
-                  {wasmSummary.computeMicros} us
-                </span>
-                <span className="tabular-nums text-[var(--ink-muted)]">
-                  {isEn ? 'Matched' : 'Cocok'}:{' '}
-                  <strong className="text-[var(--ink)]">{displayedPairs.length}</strong> / {totalCount}
-                </span>
-                <span className="tabular-nums text-[var(--ink-muted)]">
-                  Tokens:{' '}
-                  <strong className="text-[var(--ink)]">
-                    {wasmSummary.totalTokens.toLocaleString()}
-                  </strong>{' '}
-                  (avg {wasmSummary.avgTokens})
-                </span>
-                <span className="tabular-nums text-[var(--ink-muted)]">
-                  WA {wasmSummary.waCount} · TG {wasmSummary.tgCount} ·{' '}
-                  {isEn ? 'Group' : 'Grup'} {wasmSummary.groupCount}
-                </span>
-              </>
-            )}
+            </div>
+
+            <div
+              role="group"
+              aria-label={isEn ? 'Chat scope filter' : 'Filter cakupan obrolan'}
+              className="flex items-center gap-1 rounded-lg bg-[var(--bg)] p-1 md:col-span-3"
+            >
+              {(
+                [
+                  { key: 'all', id: 'Semua', en: 'All' },
+                  { key: 'private', id: 'Privat', en: 'Private' },
+                  { key: 'group', id: 'Grup', en: 'Group' },
+                ] as const
+              ).map((opt) => {
+                const selected = scope === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setScope(opt.key)}
+                    className="relative min-h-9 flex-1 rounded-md px-2 text-xs font-semibold"
+                  >
+                    {selected && (
+                      <motion.span
+                        layoutId="dataset-scope-pill"
+                        transition={SPRING_TACTILE}
+                        className="absolute inset-0 rounded-md bg-[var(--accent)]"
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 transition-colors ${
+                        selected
+                          ? 'text-[var(--accent-ink)]'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      {isEn ? opt.en : opt.id}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="md:col-span-3">
+              <label htmlFor="dataset-model-select" className="sr-only">
+                {isEn ? 'Filter by model' : 'Filter berdasarkan model'}
+              </label>
+              <select
+                id="dataset-model-select"
+                value={modelFilter}
+                onChange={(e) => setModelFilter(e.target.value)}
+                className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-xs font-medium text-[var(--ink)]"
+              >
+                <option value="all">{isEn ? 'All models' : 'Semua model'}</option>
+                {modelOptions.map((m) => (
+                  <option key={m.name} value={m.name}>
+                    {m.name} ({m.count})
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void fetchDataset()}
-            disabled={loading}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--border-strong)] disabled:opacity-50"
-          >
-            <RefreshSpinIcon className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>{isEn ? 'Reload' : 'Muat ulang'}</span>
-          </button>
-        </div>
+          {/* Rust WASM telemetry strip */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--surface-sunken)] px-3.5 py-2 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ink)]">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    wasmSummary?.engine === 'rust-wasm' ? 'bg-[var(--ok)]' : 'bg-[var(--warn)]'
+                  }`}
+                />
+                {wasmSummary?.engine === 'rust-wasm' ? 'Rust WASM' : 'TS Fallback'}
+              </span>
+              {wasmSummary && (
+                <>
+                  <span className="tabular-nums font-medium text-[var(--ink-muted)]">
+                    {wasmSummary.computeMicros} us
+                  </span>
+                  <span className="tabular-nums text-[var(--ink-muted)]">
+                    {isEn ? 'Matched' : 'Cocok'}:{' '}
+                    <strong className="text-[var(--ink)]">{displayedPairs.length}</strong> / {totalCount}
+                  </span>
+                  <span className="tabular-nums text-[var(--ink-muted)]">
+                    Tokens:{' '}
+                    <strong className="text-[var(--ink)]">
+                      {wasmSummary.totalTokens.toLocaleString()}
+                    </strong>{' '}
+                    (avg {wasmSummary.avgTokens})
+                  </span>
+                  <span className="tabular-nums text-[var(--ink-muted)]">
+                    WA {wasmSummary.waCount} · TG {wasmSummary.tgCount} ·{' '}
+                    {isEn ? 'Group' : 'Grup'} {wasmSummary.groupCount}
+                  </span>
+                </>
+              )}
+            </div>
 
-        {/* Body state */}
-        {errorMsg && (
-          <div
-            role="alert"
-            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--stop)] bg-[var(--stop-soft)] px-4 py-3 text-xs text-[var(--stop)]"
-          >
-            <span>{errorMsg}</span>
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => void fetchDataset()}
-              className="rounded border border-current px-2.5 py-1 font-semibold"
+              disabled={loading}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-[var(--bg)] px-2.5 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface)] disabled:opacity-50"
             >
-              {isEn ? 'Retry' : 'Coba lagi'}
-            </button>
+              <RefreshSpinIcon className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>{isEn ? 'Reload' : 'Muat ulang'}</span>
+            </motion.button>
           </div>
-        )}
 
-        {loading ? (
-          <div className="mt-4 space-y-2.5" aria-busy="true">
-            {[1, 2, 3, 4].map((item) => (
-              <div
-                key={item}
-                className="h-24 rounded-lg bg-[var(--bg)]/60 opacity-70"
-              />
-            ))}
-          </div>
-        ) : displayedPairs.length === 0 ? (
-          <div className="mt-6 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg)]/50 px-4 py-10 text-center text-sm text-[var(--ink-muted)]">
-            {t('dash.dataset.empty')}
-          </div>
-        ) : (
-          <ul className="mt-4 space-y-2.5">
-            {displayedPairs.map((pair) => {
-              const isWa = pair.platform === 'whatsapp';
-              return (
-                <li key={pair.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPair(pair)}
-                    className="w-full rounded-lg bg-[var(--bg)] p-3.5 text-left transition-colors duration-150 hover:bg-[var(--bg)]/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className="rounded px-2 py-0.5 text-[11px] font-bold uppercase"
-                          style={{
-                            backgroundColor: isWa ? 'var(--carrier-wa)' : 'var(--carrier-tg)',
-                            color: isWa ? 'var(--carrier-wa-ink)' : 'var(--carrier-tg-ink)',
-                          }}
-                        >
-                          {pair.platform}
-                        </span>
-                        <span className="rounded bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
-                          {pair.isGroup ? (isEn ? 'Group' : 'Grup') : isEn ? 'Private' : 'Privat'}
-                        </span>
-                        <code className="text-xs text-[var(--ink-muted)]">
-                          {pair.chatIdMasked || pair.chatId}
-                        </code>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-muted)]">
-                        <code className="rounded bg-[var(--surface)] px-2 py-0.5 text-[var(--ink)]">
-                          {pair.via || 'unknown'}
-                        </code>
-                        <span className="tabular-nums font-semibold">
-                          {pair.totalTokens.toLocaleString()} tok
-                        </span>
-                        <span className="tabular-nums">
-                          {pair.fullLocalStr || `${pair.dateStr || ''} ${pair.timeStr || ''}`.trim() || pair.createdAt}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-2.5 grid grid-cols-1 gap-2 md:grid-cols-2">
-                      <div className="rounded bg-[var(--surface)]/75 px-3 py-2">
-                        <div className="text-xs font-semibold text-[var(--ink-muted)]">
-                          User
-                        </div>
-                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink)]">
-                          {pair.userPrompt || '-'}
-                        </p>
-                      </div>
-                      <div className="rounded bg-[var(--surface)]/45 px-3 py-2">
-                        <div className="text-xs font-semibold text-[var(--ink-muted)]">
-                          Assistant
-                        </div>
-                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-muted)]">
-                          {pair.botReply || '-'}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {/* Slide-over detail modal */}
-      {selectedPair && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-end bg-black/65"
-          onClick={() => setSelectedPair(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dataset-detail-title"
-            data-ui="dataset-drawer"
-            onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-2xl flex-col border-l border-[var(--border-strong)] bg-[var(--bg)] shadow-2xl"
-          >
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-5 py-4">
-              <div>
-                <h3
-                  id="dataset-detail-title"
-                  className="font-[family-name:var(--font-display)] text-base font-bold text-[var(--ink)]"
-                >
-                  {isEn ? 'Conversation Pair' : 'Detail Percakapan'} #{selectedPair.id}
-                </h3>
-                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
-                  {selectedPair.platform} · <code>{selectedPair.chatIdMasked || selectedPair.chatId}</code> ·{' '}
-                  <code>{selectedPair.via || 'unknown'}</code>
-                </p>
-              </div>
-              <button
-                ref={closeBtnRef}
-                type="button"
-                onClick={() => setSelectedPair(null)}
-                className="min-h-10 rounded-md border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--ink)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          {/* Body state */}
+          <AnimatePresence>
+            {errorMsg && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                role="alert"
+                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--stop-soft)] px-4 py-3 text-xs font-semibold text-[var(--stop)]"
               >
-                {isEn ? 'Close' : 'Tutup'}
-              </button>
+                <span>{errorMsg}</span>
+                <button
+                  type="button"
+                  onClick={() => void fetchDataset()}
+                  className="rounded bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--stop)]"
+                >
+                  {isEn ? 'Retry' : 'Coba lagi'}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {loading ? (
+            <div className="mt-4 space-y-2.5" aria-busy="true">
+              {[1, 2, 3, 4].map((item) => (
+                <div
+                  key={item}
+                  className="h-24 rounded-xl bg-[var(--bg)]/60 opacity-70"
+                />
+              ))}
             </div>
-
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-md bg-[var(--surface)] p-2.5">
-                  <div className="text-xs font-semibold text-[var(--ink-faint)]">
-                    Prompt
-                  </div>
-                  <div className="mt-1 tabular-nums text-sm font-bold text-[var(--ink)]">
-                    {selectedPair.promptTokens.toLocaleString()}
-                  </div>
-                </div>
-                <div className="rounded-md bg-[var(--surface)] p-2.5">
-                  <div className="text-xs font-semibold text-[var(--ink-faint)]">
-                    Completion
-                  </div>
-                  <div className="mt-1 tabular-nums text-sm font-bold text-[var(--ink)]">
-                    {selectedPair.completionTokens.toLocaleString()}
-                  </div>
-                </div>
-                <div className="rounded-md bg-[var(--surface)] p-2.5">
-                  <div className="text-xs font-semibold text-[var(--ink-faint)]">
-                    Context
-                  </div>
-                  <div className="mt-1 tabular-nums text-sm font-bold text-[var(--ink)]">
-                    {selectedPair.contextTokens.toLocaleString()}
-                  </div>
-                </div>
-                <div className="rounded-md bg-[var(--surface)] p-2.5">
-                  <div className="text-xs font-semibold text-[var(--ink-faint)]">
-                    Total
-                  </div>
-                  <div className="mt-1 tabular-nums text-sm font-bold text-[var(--accent)]">
-                    {selectedPair.totalTokens.toLocaleString()}
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-[var(--surface)] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                    User Prompt
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy('prompt', selectedPair.userPrompt)}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--border-strong)]"
-                  >
-                    {copiedField === 'prompt' ? (
-                      <>
-                        <AnimatedCheckIcon className="h-3.5 w-3.5 text-[var(--ok)]" />
-                        <span>{isEn ? 'Copied' : 'Disalin'}</span>
-                      </>
-                    ) : (
-                      <span>{isEn ? 'Copy' : 'Salin'}</span>
-                    )}
-                  </button>
-                </div>
-                <pre className="mt-2.5 whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-[var(--ink)]">
-                  {selectedPair.userPrompt || '-'}
-                </pre>
-              </div>
-
-              <div className="rounded-lg bg-[var(--surface)] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                    Bot Reply
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy('reply', selectedPair.botReply)}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[11px] font-semibold text-[var(--ink)] hover:border-[var(--border-strong)]"
-                  >
-                    {copiedField === 'reply' ? (
-                      <>
-                        <AnimatedCheckIcon className="h-3.5 w-3.5 text-[var(--ok)]" />
-                        <span>{isEn ? 'Copied' : 'Disalin'}</span>
-                      </>
-                    ) : (
-                      <span>{isEn ? 'Copy' : 'Salin'}</span>
-                    )}
-                  </button>
-                </div>
-                <pre className="mt-2.5 whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-[var(--ink)]">
-                  {selectedPair.botReply || '-'}
-                </pre>
-              </div>
+          ) : displayedPairs.length === 0 ? (
+            <div className="mt-6 rounded-xl bg-[var(--bg)] px-4 py-10 text-center text-sm text-[var(--ink-muted)]">
+              {t('dash.dataset.empty')}
             </div>
-          </div>
-        </div>
-      )}
+          ) : (
+            <ul className="mt-4 space-y-2.5">
+              {displayedPairs.map((pair, idx) => {
+                const isWa = pair.platform === 'whatsapp';
+                return (
+                  <motion.li
+                    key={pair.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22, delay: Math.min(idx, 10) * 0.025, ease: EASE_OUT_EXPO }}
+                  >
+                    <motion.button
+                      type="button"
+                      whileHover={{ x: 4 }}
+                      whileTap={{ scale: 0.99 }}
+                      transition={SPRING_TACTILE}
+                      onClick={() => setSelectedPair(pair)}
+                      className="w-full rounded-xl bg-[var(--bg)] p-3.5 text-left transition-colors duration-150 hover:bg-[var(--surface-sunken)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className="rounded px-2 py-0.5 text-[11px] font-bold uppercase"
+                            style={{
+                              backgroundColor: isWa ? 'var(--carrier-wa)' : 'var(--carrier-tg)',
+                              color: isWa ? 'var(--carrier-wa-ink)' : 'var(--carrier-tg-ink)',
+                            }}
+                          >
+                            {pair.platform}
+                          </span>
+                          <span className="rounded bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-muted)]">
+                            {pair.isGroup ? (isEn ? 'Group' : 'Grup') : isEn ? 'Private' : 'Privat'}
+                          </span>
+                          <code className="text-xs text-[var(--ink-muted)]">
+                            {pair.chatIdMasked || pair.chatId}
+                          </code>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+                          <code className="rounded bg-[var(--surface)] px-2 py-0.5 text-[var(--ink)]">
+                            {pair.via || 'unknown'}
+                          </code>
+                          <span className="tabular-nums font-semibold">
+                            {pair.totalTokens.toLocaleString()} tok
+                          </span>
+                          <span className="tabular-nums">
+                            {pair.fullLocalStr || `${pair.dateStr || ''} ${pair.timeStr || ''}`.trim() || pair.createdAt}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 md:grid-cols-2">
+                        <div className="rounded-lg bg-[var(--surface)]/80 px-3 py-2">
+                          <div className="text-xs font-semibold text-[var(--ink-muted)]">
+                            User
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink)]">
+                            {pair.userPrompt || '-'}
+                          </p>
+                        </div>
+                        <div className="rounded-lg bg-[var(--surface)]/45 px-3 py-2">
+                          <div className="text-xs font-semibold text-[var(--ink-muted)]">
+                            Assistant
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+                            {pair.botReply || '-'}
+                          </p>
+                        </div>
+                      </div>
+                    </motion.button>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </ScrollReveal>
+
+      {/* Spring Slide-over Detail Drawer */}
+      <AnimatePresence>
+        {selectedPair && (
+          <motion.div
+            key="dataset-drawer-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 z-50 flex items-center justify-end bg-black/65"
+            onClick={() => setSelectedPair(null)}
+          >
+            <motion.div
+              key={`dataset-drawer-${selectedPair.id}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="dataset-detail-title"
+              data-ui="dataset-drawer"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', stiffness: 290, damping: 32 }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-full w-full max-w-2xl flex-col bg-[var(--bg)]"
+            >
+              <div className="flex items-center justify-between gap-3 bg-[var(--surface)] px-5 py-4">
+                <div>
+                  <h3
+                    id="dataset-detail-title"
+                    className="font-[family-name:var(--font-display)] text-base font-bold text-[var(--ink)]"
+                  >
+                    {isEn ? 'Conversation Pair' : 'Detail Percakapan'} #{selectedPair.id}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                    {selectedPair.platform} · <code>{selectedPair.chatIdMasked || selectedPair.chatId}</code> ·{' '}
+                    <code>{selectedPair.via || 'unknown'}</code>
+                  </p>
+                </div>
+                <motion.button
+                  ref={closeBtnRef}
+                  type="button"
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => setSelectedPair(null)}
+                  className="min-h-10 rounded-lg bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)]"
+                >
+                  {isEn ? 'Close' : 'Tutup'}
+                </motion.button>
+              </div>
+
+              <div className="flex-1 space-y-4 overflow-y-auto p-5">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div className="rounded-lg bg-[var(--surface)] p-3">
+                    <div className="text-xs font-semibold text-[var(--ink-faint)]">
+                      Prompt
+                    </div>
+                    <div className="mt-1 tabular-nums text-sm font-bold text-[var(--ink)]">
+                      {selectedPair.promptTokens.toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[var(--surface)] p-3">
+                    <div className="text-xs font-semibold text-[var(--ink-faint)]">
+                      Completion
+                    </div>
+                    <div className="mt-1 tabular-nums text-sm font-bold text-[var(--ink)]">
+                      {selectedPair.completionTokens.toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[var(--surface)] p-3">
+                    <div className="text-xs font-semibold text-[var(--ink-faint)]">
+                      Context
+                    </div>
+                    <div className="mt-1 tabular-nums text-sm font-bold text-[var(--ink)]">
+                      {selectedPair.contextTokens.toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[var(--surface)] p-3">
+                    <div className="text-xs font-semibold text-[var(--ink-faint)]">
+                      Total
+                    </div>
+                    <div className="mt-1 tabular-nums text-sm font-bold text-[var(--accent)]">
+                      {selectedPair.totalTokens.toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[var(--surface)] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--ink-muted)]">
+                      User Prompt
+                    </span>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => void handleCopy('prompt', selectedPair.userPrompt)}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-[var(--bg)] px-2.5 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)]"
+                    >
+                      <AnimatePresence mode="wait" initial={false}>
+                        {copiedField === 'prompt' ? (
+                          <motion.span
+                            key="copied-p"
+                            initial={{ opacity: 0, scale: 0.85 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={SPRING_BOUNCY}
+                            className="inline-flex items-center gap-1 text-[var(--ok)]"
+                          >
+                            <AnimatedCheckIcon className="h-3.5 w-3.5" />
+                            <span>{isEn ? 'Copied' : 'Disalin'}</span>
+                          </motion.span>
+                        ) : (
+                          <span key="copy-p">{isEn ? 'Copy' : 'Salin'}</span>
+                        )}
+                      </AnimatePresence>
+                    </motion.button>
+                  </div>
+                  <pre className="mt-2.5 whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-[var(--ink)]">
+                    {selectedPair.userPrompt || '-'}
+                  </pre>
+                </div>
+
+                <div className="rounded-xl bg-[var(--surface)] p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--ink-muted)]">
+                      Bot Reply
+                    </span>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => void handleCopy('reply', selectedPair.botReply)}
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-[var(--bg)] px-2.5 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)]"
+                    >
+                      <AnimatePresence mode="wait" initial={false}>
+                        {copiedField === 'reply' ? (
+                          <motion.span
+                            key="copied-r"
+                            initial={{ opacity: 0, scale: 0.85 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={SPRING_BOUNCY}
+                            className="inline-flex items-center gap-1 text-[var(--ok)]"
+                          >
+                            <AnimatedCheckIcon className="h-3.5 w-3.5" />
+                            <span>{isEn ? 'Copied' : 'Disalin'}</span>
+                          </motion.span>
+                        ) : (
+                          <span key="copy-r">{isEn ? 'Copy' : 'Salin'}</span>
+                        )}
+                      </AnimatePresence>
+                    </motion.button>
+                  </div>
+                  <pre className="mt-2.5 whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-[var(--ink)]">
+                    {selectedPair.botReply || '-'}
+                  </pre>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

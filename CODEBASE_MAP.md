@@ -20,9 +20,9 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | rust | 1 | 541 |
 | scripts | 19 | 3378 |
 | sql | 28 | 2958 |
-| src | 101 | 52078 |
+| src | 102 | 52683 |
 | tests | 104 | 11440 |
-| **total** | **254** | **70407** |
+| **total** | **255** | **71012** |
 
 ## Titik masuk
 
@@ -90,23 +90,23 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/games/engine.ts` | 1275 | MESIN GAME — logika utama semua permainan. Alur: `mulaiGame()` -> state awal -> tiap pesan user lewat `prosesGame()` -> state baru + teks balasan. State disimpan di DB (tabel game_ | iface HasilGame, fn unoMulai, fn unoLangkah, fn capsaMulai, fn capsaKombinasiTerbaik |
 | `src/remind.ts` | 1217 | - | iface ReminderItem, iface HasilSimpanReminder, fn saveReminderToDb, fn simpanReminderCerdas, const BAILEYS_REMINDER_MARKER |
 | `src/local_ai_vps.ts` | 1046 | LOCAL AI VPS (VPS 2) CONTROL & LIVE ROUTING SERVICE Mengelola VPS InstaBox kedua khusus model AI lokal (`llama-server` / Ternary-Bonsai-2): - Status VPS live (GET /v1/machines/{id} | const LOCAL_AI_VPS_STATE_FILENAME, const LOCAL_AI_KEEPALIVE_FILENAME, const LOCAL_AI_KEEPALIVE_LEASE_ID, iface LocalAiVpsCloudState, iface LocalAiVpsView |
+| `src/components/dashboard/DashboardView.tsx` | 804 | - | fn DashboardView |
 | `src/group_mode.ts` | 728 | ENGINE MODE GRUP BERSAMA — WhatsApp Baileys & Telegram. Mengelola 3 mode per-grup: - 'mention' (default): balas saat @mention, reply pesan bot, kata panggil natural, atau follow-up | type GroupMode, iface GroupModeRecord, type GroupCommandKind, iface GroupEvaluationInput, iface GroupEvaluationResult |
-| `src/components/dashboard/VpsControlDeck.tsx` | 660 | - | fn VpsControlDeck |
-| `src/components/dashboard/DatasetExplorerPanel.tsx` | 611 | - | fn DatasetExplorerPanel |
+| `src/components/dashboard/VpsControlDeck.tsx` | 710 | - | fn VpsControlDeck |
+| `src/components/dashboard/DatasetExplorerPanel.tsx` | 690 | - | fn DatasetExplorerPanel |
+| `src/components/dashboard/AuthGateModal.tsx` | 684 | - | fn AuthGateModal |
 | `src/vps_keepalive.ts` | 593 | AUTO-PING / ACTIVITY LEASE VPS BAILEYS (ANTI AUTO-PAUSE) InstaBox mem-pause sandbox yang idle selama `autoSuspendAfterSeconds` (free plan: 1800 detik = 30 menit). Endpoint resmi un | const KEEPALIVE_STATE_FILENAME, const KEEPALIVE_LEASE_ID, const MIN_KEEPALIVE_INTERVAL_SECS, const MAX_KEEPALIVE_LEASE_TTL_SECS, type KeepaliveSource |
 | `src/vps_monitor.ts` | 590 | MONITOR LIFECYCLE VPS BAILEYS (PASSIVE & COMPLIANT) Memantau batas runtime maksimum (mis. 120 menit pada InstaBox Free Plan) dan perubahan status VPS (paused/stopped/pulih). Modul  | const STATE_FILENAME, iface InstaboxMachineSnapshot, iface VpsMonitorState, iface VpsMonitorEvent, iface CekLifecycleDeps |
 | `src/timezone.ts` | 587 | Mesin Zona Waktu Global & Universal Real-Time Clock Menangani waktu dinamis untuk pengguna di seluruh belahan bumi: - Waktu Universal (UTC/GMT) | iface FormattedTime, fn formatInZone, iface CountryTz, fn detectUserCountry, iface LocationEntry |
-| `src/components/dashboard/DashboardView.tsx` | 583 | - | fn DashboardView |
 | `src/api-handlers/dataset.ts` | 582 | - | iface DatasetPair, fn formatLocalComponents, fn handler |
 | `src/memory.ts` | 566 | - | iface ChatContext, fn withChatLock, fn adalahTestChatId, fn invalidateContextCache, fn updateContextCache |
 | `src/components/landing/ChatPreview.tsx` | 537 | - | fn ChatPreview |
-| `src/components/dashboard/AuthGateModal.tsx` | 522 | - | fn AuthGateModal |
 | `src/bot_memory.ts` | 517 | Memori bot yang tumbuh sendiri. KENAPA MODUL INI ADA: Sebelumnya tebak-tebakan (dan gombalan) disimpan sebagai konstanta di kode. | type MemoryKind, iface MemoryItem, fn slugify, fn memoryKey, fn saveMemoryItem |
 | `src/limits.ts` | 484 | Batas kuota LIVE dari endpoint resmi tiap provider. Kenapa modul ini ada: sebelumnya limit di-hardcode di .env dan TERBUKTI SALAH untuk beberapa provider (temuan audit v0.49): | iface LiveLimit, fn geminiDocumentedLimits, fn dreampromptingDocumentedLimits, fn getCachedLimits, fn fetchOpenRouterLimits |
 | `src/wa_monitor.ts` | 474 | MONITOR PENGIRIMAN WHATSAPP KENAPA ADA: Saat akun WhatsApp Cloud API terblokir Meta (mis. payment method belum | iface MetaErrorInfo, type KategoriErrorMeta, fn klasifikasiErrorMeta, fn resetMonitorWaUntukTest, fn statistikKirimWa |
+| `src/components/dashboard/PoolsAndUpstreamPanel.tsx` | 444 | - | fn formatExactTokens, fn PoolsAndUpstreamPanel |
 | `src/lib/wasm-relay.ts` | 430 | - | type RelayScenarioId, iface RelayHop, iface RelaySimulationResult, iface DatasetWasmInput, iface DatasetFilterSummary |
 | `src/api-handlers/laporan.ts` | 408 | - | const maxDuration, fn handler |
-| `src/components/dashboard/PoolsAndUpstreamPanel.tsx` | 401 | - | fn formatExactTokens, fn PoolsAndUpstreamPanel |
 | `src/stickers.ts` | 395 | Sistem stiker balasan bot (aset stiker WhatsApp milik user). Model memilih emoji secara DINAMIS (lewat tag [[sticker:<emoji>]] di balasannya — bukan daftar template hardcode). Modu | fn isEdgyStickerEmoji, fn isPlayfulContext, type StickerMood, fn stickerMood, fn stickerFitsMood |
 | `src/lib/i18n.tsx` | 392 | - | type Lang, const DICTIONARY, fn I18nProvider, fn useI18n |
 | `src/user-profile.ts` | 390 | PROFIL WAKTU PENGGUNA, zona waktu per-user, permanen. MASALAH (temuan pemilik produk 05 Okt 2026): "jangan salah membaca waktu user sedang berada... misal sistem defaultnya WIB, | iface ProfilWaktu, fn ambilProfilWaktu, fn simpanProfilWaktu, fn profilDariLokasi, iface KeputusanWaktu |
@@ -125,11 +125,11 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/knowledge.ts` | 263 | - | type KnowledgeCategory, iface CachedKnowledge, fn sanitizeKnowledgeText, fn normalizeEntityKey, fn determineCategoryAndTTL |
 | `src/reminder-repeat.ts` | 262 | PENGINGAT BERULANG — aturan pengulangan & perhitungan kemunculan berikutnya. FITUR BARU (permintaan pemilik produk 05 Okt 2026): "ingatkan tiap hari jam 7 minum obat" | type RepeatKind, iface AturanUlang, const NAG_INTERVAL_MINUTES, const NAG_MAX_COUNT, fn deteksiPengulangan |
 | `src/sticker-manifest.ts` | 262 | Manifest stiker: emoji -> nama file di public/stickers/, PLUS teks & konsep. DILABELI MANUAL (bukan model API) dengan membaca TEKS di setiap stiker lebih dulu, baru konsep gambarny | const STICKER_MANIFEST, const STICKER_INFO, const EDGY_STICKER_EMOJIS |
+| `src/components/dashboard/ModelMatrixPanel.tsx` | 259 | - | fn ModelMatrixPanel |
 | `src/commands.ts` | 257 | DAFTAR PERINTAH BOT — SATU SUMBER KEBENARAN. KENAPA MODUL INI ADA (permintaan pemilik produk 16 Okt 2026): "saya ingin ketika / gini itu muncul semua list fitur yg ada secara lengk | iface PerintahBot, const PERINTAH_BOT, const PERINTAH_BERARGUMEN, const PERINTAH_BANTUAN, const PERINTAH_DIGABUNG |
 | `src/components/landing/LandingView.tsx` | 247 | - | fn LandingView |
 | `src/components/landing/RelaySimulator.tsx` | 242 | - | fn RelaySimulator |
 | `src/app/globals.css` | 230 | - | - |
-| `src/components/dashboard/ModelMatrixPanel.tsx` | 227 | - | fn ModelMatrixPanel |
 | `src/components/motion/MotionPrimitives.tsx` | 226 | - | const SPRING_TACTILE, const SPRING_BOUNCY, const EASE_OUT_EXPO, fn ScrollProgressBar, fn KineticHeadline |
 | `src/types/dashboard.ts` | 218 | - | iface AuthStateResponse, iface KeyDetailItem, iface ProviderPoolItem, iface ModelCatalogItem, iface StatsResponse |
 | `src/reminder-multihari.ts` | 216 | PENGINGAT MULTI-HARI (H-N) — "ingatkan 3, 2, 1 hari sebelum" PERMINTAAN PEMILIK PRODUK (09 Okt 2026): "reminder setiap 3, 2, 1 hari senelummnya" | iface PermintaanMultiHari, fn deteksiMultiHari, fn susunDaftarPengingat |
@@ -220,7 +220,6 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/vps_monitor.ts` | `src/db.ts`, `src/env.ts` |
 | `src/timezone.ts` | `src/chat_id.ts` |
 | `src/api-handlers/dataset.ts` | `src/admin_auth.ts`, `src/chat_id.ts`, `src/db.ts`, `src/env.ts`, `src/group_db.ts` |
-| `src/memory.ts` | `src/chat_id.ts`, `src/db.ts`, `src/group_db.ts`, `src/providers.ts` |
 
 ## API HTTP (src/app/api)
 

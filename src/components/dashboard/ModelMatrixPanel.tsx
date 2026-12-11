@@ -1,6 +1,12 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { motion } from 'motion/react';
+import {
+  ScrollReveal,
+  SPRING_BOUNCY,
+  SPRING_TACTILE,
+} from '@/components/motion/MotionPrimitives';
 import type { StatsResponse } from '@/types/dashboard';
 import { RelaySimulator } from '@/components/landing/RelaySimulator';
 import { useI18n } from '@/lib/i18n';
@@ -113,114 +119,140 @@ export function ModelMatrixPanel({ stats }: ModelMatrixPanelProps) {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl bg-[var(--surface)] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
-          <div>
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--ink)]">
-              {t('dash.matrix.title')} ({stats.rangeLabel})
-            </h2>
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              {isEn
-                ? 'Configured models sorted dynamically by most recent runtime execution.'
-                : 'Daftar model terkonfigurasi, diurutkan dinamis sesuai eksekusi terbaru (MRU).'}
-            </p>
+      <ScrollReveal direction="up">
+        <section className="rounded-2xl bg-[var(--surface)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--ink)]">
+                {t('dash.matrix.title')} ({stats.rangeLabel})
+              </h2>
+              <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                {isEn
+                  ? 'Configured models sorted dynamically by most recent runtime execution.'
+                  : 'Daftar model terkonfigurasi, diurutkan dinamis sesuai eksekusi terbaru (MRU).'}
+              </p>
+            </div>
+            <span className="rounded-md bg-[var(--bg)] px-3 py-1.5 text-xs font-bold text-[var(--ink)] tabular-nums">
+              {orderedCatalog.length} models
+            </span>
           </div>
-          <span className="rounded bg-[var(--bg)] px-3 py-1.5 text-xs font-bold text-[var(--ink)] tabular-nums">
-            {orderedCatalog.length} models
-          </span>
-        </div>
 
-        <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {orderedCatalog.map((item, idx) => {
-            const count = getCount(item.id);
-            const isActive = Boolean(activeUsageId) && item.id.toLowerCase() === activeUsageId;
-            return (
-              <div
-                key={item.id}
-                data-provider={item.provider}
-                className={`flex flex-col justify-between rounded-lg p-4 ${
-                  isActive
-                    ? 'bg-[var(--bg)] ring-1 ring-[var(--accent)]'
-                    : 'bg-[var(--bg)]'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold tabular-nums text-[var(--ink-muted)]">
-                        #{idx + 1}
-                      </span>
-                      {isActive && (
-                        <span className="rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-ink)]">
-                          AKTIF TERBARU
+          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {orderedCatalog.map((item, idx) => {
+              const count = getCount(item.id);
+              const isActive = Boolean(activeUsageId) && item.id.toLowerCase() === activeUsageId;
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 18, scale: 0.97 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 0.12 }}
+                  whileHover={{ y: -4 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 200,
+                    damping: 22,
+                    delay: Math.min(idx, 8) * 0.035,
+                  }}
+                  data-provider={item.provider}
+                  className={`flex flex-col justify-between rounded-xl p-4 ${
+                    isActive
+                      ? 'bg-[var(--bg)] ring-1 ring-[var(--accent)]'
+                      : 'bg-[var(--bg)]'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold tabular-nums text-[var(--ink-muted)]">
+                          #{idx + 1}
                         </span>
-                      )}
+                        {isActive && (
+                          <span className="rounded bg-[var(--accent)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--accent-ink)]">
+                            AKTIF TERBARU
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className="rounded px-2 py-0.5 text-[11px] font-bold text-[var(--ink)]"
+                        style={{
+                          borderLeft: `3px solid var(--p-${item.provider}, var(--accent))`,
+                          backgroundColor: 'var(--surface)',
+                        }}
+                      >
+                        {item.provider}
+                      </span>
                     </div>
-                    <span
-                      className="rounded px-2 py-0.5 text-[11px] font-bold text-[var(--ink)]"
-                      style={{
-                        borderLeft: `3px solid var(--p-${item.provider}, var(--accent))`,
-                        backgroundColor: 'var(--surface)',
-                      }}
-                    >
-                      {item.provider}
+
+                    <div className="mt-2 break-all text-xs font-bold text-[var(--ink)]">
+                      <code>{item.model}</code>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {item.capabilities.map((cap) => (
+                        <span
+                          key={cap}
+                          className="rounded bg-[var(--surface-sunken)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-muted)]"
+                        >
+                          {cap}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-2 text-xs text-[var(--ink-muted)]">{item.desc}</p>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between pt-2 text-xs">
+                    <span className="text-[var(--ink-muted)]">
+                      {isEn ? 'Executions' : 'Total Eksekusi'}
+                    </span>
+                    <span className="font-bold tabular-nums text-[var(--ink)]">
+                      {count.toLocaleString('id-ID')}x
                     </span>
                   </div>
-
-                  <div className="mt-2 break-all text-xs font-bold text-[var(--ink)]">
-                    <code>{item.model}</code>
-                  </div>
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {item.capabilities.map((cap) => (
-                      <span
-                        key={cap}
-                        className="rounded bg-[var(--surface-sunken)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--ink-muted)]"
-                      >
-                        {cap}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-xs text-[var(--ink-muted)]">{item.desc}</p>
-                </div>
-
-                <div className="mt-3 flex items-center justify-between pt-2 text-xs">
-                  <span className="text-[var(--ink-muted)]">
-                    {isEn ? 'Executions' : 'Total Eksekusi'}
-                  </span>
-                  <span className="font-bold tabular-nums text-[var(--ink)]">
-                    {count.toLocaleString('id-ID')}x
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
+      </ScrollReveal>
 
       {/* Media Counts */}
-      <section className="rounded-xl bg-[var(--surface)] p-5">
-        <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--ink)]">
-          {t('dash.media.title')} ({stats.rangeLabel})
-        </h2>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {mediaEntries.map((m) => (
-            <div
-              key={m.key}
-              className="rounded-lg bg-[var(--bg)] p-3.5"
-            >
-              <div className="text-xl font-bold tabular-nums text-[var(--ink)]">
-                {m.val.toLocaleString('id-ID')}
-              </div>
-              <div className="mt-1 text-xs font-semibold text-[var(--ink-muted)]">
-                {isEn ? m.labelEn : m.labelId}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <ScrollReveal direction="up" delay={0.06}>
+        <section className="rounded-2xl bg-[var(--surface)] p-5">
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--ink)]">
+            {t('dash.media.title')} ({stats.rangeLabel})
+          </h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {mediaEntries.map((m, idx) => (
+              <motion.div
+                key={m.key}
+                initial={{ opacity: 0, y: 16, scale: 0.94 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                whileHover={{ y: -4, scale: 1.03 }}
+                transition={{
+                  ...SPRING_BOUNCY,
+                  delay: idx * 0.04,
+                }}
+                className="rounded-xl bg-[var(--bg)] p-3.5"
+              >
+                <div className="text-xl font-bold tabular-nums text-[var(--ink)]">
+                  {m.val.toLocaleString('id-ID')}
+                </div>
+                <div className="mt-1 text-xs font-semibold text-[var(--ink-muted)]">
+                  {isEn ? m.labelEn : m.labelId}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+      </ScrollReveal>
 
       {/* Interactive Rust WASM Failover Simulator for Switchboard Operators */}
-      <RelaySimulator />
+      <ScrollReveal direction="up" delay={0.08}>
+        <motion.div transition={SPRING_TACTILE}>
+          <RelaySimulator />
+        </motion.div>
+      </ScrollReveal>
     </div>
   );
 }

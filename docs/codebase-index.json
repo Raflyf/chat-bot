@@ -1042,6 +1042,20 @@
   "tests": []
  },
  {
+  "path": "src/app/template.tsx",
+  "lines": 18,
+  "kind": "src",
+  "exports": [
+   "fn Template"
+  ],
+  "imports": [
+   "react",
+   "motion/react",
+   "@/components/motion/MotionPrimitives"
+  ],
+  "tests": []
+ },
+ {
   "path": "src/baileys_backup_web.ts",
   "lines": 1790,
   "kind": "src",
@@ -1189,7 +1203,7 @@
  },
  {
   "path": "src/components/dashboard/AuthGateModal.tsx",
-  "lines": 522,
+  "lines": 684,
   "kind": "src",
   "exports": [
    "fn AuthGateModal"
@@ -1197,14 +1211,16 @@
   "imports": [
    "react",
    "next/link",
+   "motion/react",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/lib/i18n"
   ],
   "tests": []
  },
  {
   "path": "src/components/dashboard/DashboardView.tsx",
-  "lines": 583,
+  "lines": 804,
   "kind": "src",
   "exports": [
    "fn DashboardView"
@@ -1212,7 +1228,10 @@
   "imports": [
    "react",
    "next/link",
+   "lenis",
+   "motion/react",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/components/dashboard/AuthGateModal",
    "@/components/dashboard/DatasetExplorerPanel",
    "@/components/dashboard/ModelMatrixPanel",
@@ -1226,14 +1245,16 @@
  },
  {
   "path": "src/components/dashboard/DatasetExplorerPanel.tsx",
-  "lines": 611,
+  "lines": 690,
   "kind": "src",
   "exports": [
    "fn DatasetExplorerPanel"
   ],
   "imports": [
    "react",
+   "motion/react",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/lib/i18n",
    "@/lib/wasm-relay",
    "@/types/dashboard"
@@ -1242,13 +1263,15 @@
  },
  {
   "path": "src/components/dashboard/ModelMatrixPanel.tsx",
-  "lines": 227,
+  "lines": 259,
   "kind": "src",
   "exports": [
    "fn ModelMatrixPanel"
   ],
   "imports": [
    "react",
+   "motion/react",
+   "@/components/motion/MotionPrimitives",
    "@/types/dashboard",
    "@/components/landing/RelaySimulator",
    "@/lib/i18n"
@@ -1257,7 +1280,7 @@
  },
  {
   "path": "src/components/dashboard/PoolsAndUpstreamPanel.tsx",
-  "lines": 401,
+  "lines": 444,
   "kind": "src",
   "exports": [
    "fn formatExactTokens",
@@ -1265,7 +1288,9 @@
   ],
   "imports": [
    "react",
+   "motion/react",
    "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
    "@/types/dashboard",
    "@/lib/i18n"
   ],
@@ -1273,7 +1298,7 @@
  },
  {
   "path": "src/components/dashboard/VpsControlDeck.tsx",
-  "lines": 660,
+  "lines": 710,
   "kind": "src",
   "exports": [
    "fn VpsControlDeck"
@@ -1281,6 +1306,7 @@
   "imports": [
    "react",
    "motion/react",
+   "@/components/motion/MotionPrimitives",
    "@/types/dashboard",
    "@/lib/i18n"
   ],

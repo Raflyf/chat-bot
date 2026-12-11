@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import Lenis from 'lenis';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   GlobeLangIcon,
   RefreshSpinIcon,
@@ -10,6 +12,13 @@ import {
   ThemeMoonIcon,
   ThemeSunIcon,
 } from '@/components/icons/SwitchboardIcons';
+import {
+  EASE_OUT_EXPO,
+  KineticHeadline,
+  ScrollProgressBar,
+  ScrollReveal,
+  SPRING_TACTILE,
+} from '@/components/motion/MotionPrimitives';
 import { AuthGateModal } from '@/components/dashboard/AuthGateModal';
 import { DatasetExplorerPanel } from '@/components/dashboard/DatasetExplorerPanel';
 import { ModelMatrixPanel } from '@/components/dashboard/ModelMatrixPanel';
@@ -68,6 +77,30 @@ export function DashboardView() {
         : 'Sesi berakhir atau tidak valid. Silakan masuk kembali.',
     );
   }, [clearSession, isEn]);
+
+  // Smooth inertial scrolling on dashboard once unlocked
+  useEffect(() => {
+    if (!token || typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const lenis = new Lenis({
+      lerp: 0.13,
+      wheelMultiplier: 1.15,
+      smoothWheel: true,
+    });
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, [token]);
 
   useEffect(() => {
     let active = true;
@@ -189,394 +222,582 @@ export function DashboardView() {
     return () => window.clearInterval(timer);
   }, [autoRefresh, expiresAtMs, handleAuthLost, token]);
 
-  if (checkingSession) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4">
-        <div className="flex items-center gap-3 rounded-lg bg-[var(--surface)] px-5 py-4 text-sm font-semibold text-[var(--ink)]">
-          <RelayMark className="h-6 w-6 opacity-80" />
-          <span>{isEn ? 'Verifying console session...' : 'Memeriksa sesi konsol...'}</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (!token) {
-    return <AuthGateModal externalNotice={authNotice} onAuthenticated={handleAuthenticated} />;
-  }
-
   const summary = stats?.summary || {};
   const topModel =
     stats?.modelsBreakdown && stats.modelsBreakdown.length > 0
       ? stats.modelsBreakdown[0]
       : null;
 
+  const kpiCards = [
+    {
+      id: 'msgs',
+      label: `${t('dash.kpi.msgs')} (${stats?.rangeLabel || range})`,
+      value:
+        loadingStats && !stats
+          ? '--'
+          : Number(summary.totalMessagesPeriod || 0).toLocaleString(),
+      sub: (
+        <div className="mt-2 flex items-center gap-3 text-xs text-[var(--ink-muted)]">
+          <span className="tabular-nums">
+            WA: <strong className="text-[var(--ink)]">{summary.whatsappPeriod || 0}</strong>
+          </span>
+          <span className="tabular-nums">
+            TG: <strong className="text-[var(--ink)]">{summary.telegramPeriod || 0}</strong>
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'total',
+      label: t('dash.kpi.total'),
+      value:
+        loadingStats && !stats
+          ? '--'
+          : Number(summary.totalMessagesAllTime || 0).toLocaleString(),
+      sub: <div className="mt-2 text-xs text-[var(--ink-muted)]">{t('dash.kpi.totalSub')}</div>,
+    },
+    {
+      id: 'calls',
+      label: t('dash.kpi.calls'),
+      value:
+        loadingStats && !stats
+          ? '--'
+          : Number(summary.totalCallsPeriod || 0).toLocaleString(),
+      sub: (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
+          <span className="tabular-nums">
+            {formatExactTokens(Number(summary.totalTokensPeriod || 0))}
+          </span>
+          <span>·</span>
+          <span className="tabular-nums">
+            {summary.totalKeys || 0} {t('dash.kpi.keysMonitored')}
+          </span>
+        </div>
+      ),
+    },
+    {
+      id: 'top-model',
+      label: t('dash.kpi.topModel'),
+      value: topModel?.name || stats?.activeModel || '--',
+      isCode: true,
+      sub: (
+        <div className="mt-2 text-xs text-[var(--ink-muted)]">
+          {topModel
+            ? `${topModel.count.toLocaleString()} ${isEn ? 'calls' : 'panggilan'}`
+            : t('dash.kpi.topModelSub')}
+        </div>
+      ),
+    },
+  ];
+
   return (
-    <div className="min-h-dvh bg-[var(--bg)] text-[var(--ink)]">
-      {/* Console sticky header */}
-      <header className="sticky top-0 z-40 bg-[var(--bg)]">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="group flex min-h-11 items-center gap-2.5 rounded-md pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)]">
-                <RelayMark className="h-6 w-6" />
-              </span>
-              <span className="flex flex-col leading-tight">
-                <span className="font-[family-name:var(--font-display)] text-base font-bold tracking-tight text-[var(--ink)]">
-                  {t('dash.brand')}
-                </span>
-                <span className="text-[11px] font-medium text-[var(--ink-muted)]">
-                  {stats?.version ? `v${stats.version}` : 'Switchboard'} · {t('dash.backHome')}
-                </span>
-              </span>
-            </Link>
-
-            <span
-              className={`hidden items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${
-                stats?.isDatabaseConnected === false
-                  ? 'border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]'
-                  : 'border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]'
-              }`}
-            >
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
-              <span>
-                {stats?.isDatabaseConnected === false
-                  ? isEn
-                    ? 'DB disconnected'
-                    : 'DB terputus'
-                  : t('dash.statusActive')}
-              </span>
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setAutoRefresh((prev) => !prev)}
-              aria-pressed={autoRefresh}
-              className={`inline-flex min-h-10 items-center gap-2 rounded-md border px-3 text-xs font-semibold transition-colors ${
-                autoRefresh
-                  ? 'border-[var(--ok)] bg-[var(--ok-soft)] text-[var(--ok)]'
-                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${
-                  autoRefresh ? 'bg-[var(--ok)]' : 'bg-[var(--ink-faint)]'
-                }`}
-              />
-              <span className="hidden sm:inline">
-                {autoRefresh ? t('dash.auto') : t('dash.autoOff')}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setRefreshSignal((s) => s + 1)}
-              disabled={loadingStats}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ink)] hover:border-[var(--border-strong)] disabled:opacity-50"
-            >
-              <RefreshSpinIcon className={`h-4 w-4 ${loadingStats ? 'animate-spin' : ''}`} />
-              <span className="hidden md:inline">{t('dash.refresh')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--border-strong)]"
-            >
-              {theme === 'dark' ? (
-                <ThemeSunIcon className="h-4 w-4" />
-              ) : (
-                <ThemeMoonIcon className="h-4 w-4" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleLang}
-              aria-label={t('nav.langSwitch')}
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--border-strong)]"
-            >
-              <GlobeLangIcon className="h-4 w-4" />
-              <span className="font-semibold uppercase tabular-nums">{lang}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-[var(--stop)] bg-[var(--stop-soft)] px-3 text-xs font-semibold text-[var(--stop)] transition-colors hover:bg-[var(--stop)] hover:text-[var(--bg)]"
-            >
-              <ShieldGateIcon className="h-4 w-4" />
-              <span>{t('dash.logout')}</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Title & Global filter bar */}
-        <section className="flex flex-col gap-4 pb-2 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl">
-              {t('dash.title')}
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)]">
-              {t('dash.desc')}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2.5 sm:items-end">
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                role="group"
-                aria-label={t('dash.filter.range')}
-                className="flex flex-wrap items-center gap-1 rounded-md bg-[var(--surface)] p-1"
-              >
-                {(
-                  [
-                    { id: 'today', label: t('dash.range.today') },
-                    { id: '7d', label: t('dash.range.7d') },
-                    { id: '14d', label: t('dash.range.14d') },
-                    { id: '30d', label: t('dash.range.30d') },
-                    { id: 'all', label: t('dash.filter.all') },
-                  ] as const
-                ).map((item) => {
-                  const selected = range === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setRange(item.id)}
-                      className={`min-h-10 rounded px-3 text-[13px] font-semibold transition-colors ${
-                        selected
-                          ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                          : 'text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                role="group"
-                aria-label={t('dash.filter.platform')}
-                className="flex items-center gap-1 rounded-md bg-[var(--surface)] p-1"
-              >
-                {(
-                  [
-                    { id: 'all', label: t('dash.filter.all') },
-                    { id: 'whatsapp', label: 'WA' },
-                    { id: 'telegram', label: 'TG' },
-                  ] as const
-                ).map((item) => {
-                  const selected = platform === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setPlatform(item.id)}
-                      className={`min-h-10 rounded px-3 text-[13px] font-semibold transition-colors ${
-                        selected
-                          ? 'bg-[var(--cobalt)] text-[var(--cobalt-ink)]'
-                          : 'text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="tabular-nums text-xs font-medium text-[var(--ink-faint)]">
-              {t('dash.syncLabel')}: {lastSyncText}
-            </div>
-          </div>
-        </section>
-
-        {statsError && (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--stop)] bg-[var(--stop-soft)] px-4 py-3 text-xs text-[var(--stop)]"
-          >
-            <span>{statsError}</span>
-            <button
-              type="button"
-              onClick={() => void fetchStats()}
-              className="rounded border border-current px-2.5 py-1 font-semibold"
-            >
-              {isEn ? 'Retry' : 'Coba lagi'}
-            </button>
-          </div>
-        )}
-
-        {/* Executive KPI cards */}
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl bg-[var(--surface)] p-4">
-            <div className="text-xs font-semibold text-[var(--ink-muted)]">
-              {t('dash.kpi.msgs')} ({stats?.rangeLabel || range})
-            </div>
-            <div className="mt-2 tabular-nums font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--ink)]">
-              {loadingStats && !stats
-                ? '--'
-                : Number(summary.totalMessagesPeriod || 0).toLocaleString()}
-            </div>
-            <div className="mt-2 flex items-center gap-3 text-xs text-[var(--ink-muted)]">
-              <span className="tabular-nums">
-                WA: <strong className="text-[var(--ink)]">{summary.whatsappPeriod || 0}</strong>
-              </span>
-              <span className="tabular-nums">
-                TG: <strong className="text-[var(--ink)]">{summary.telegramPeriod || 0}</strong>
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-[var(--surface)] p-4">
-            <div className="text-xs font-semibold text-[var(--ink-muted)]">
-              {t('dash.kpi.total')}
-            </div>
-            <div className="mt-2 tabular-nums font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--ink)]">
-              {loadingStats && !stats
-                ? '--'
-                : Number(summary.totalMessagesAllTime || 0).toLocaleString()}
-            </div>
-            <div className="mt-2 text-xs text-[var(--ink-muted)]">{t('dash.kpi.totalSub')}</div>
-          </div>
-
-          <div className="rounded-xl bg-[var(--surface)] p-4">
-            <div className="text-xs font-semibold text-[var(--ink-muted)]">
-              {t('dash.kpi.calls')}
-            </div>
-            <div className="mt-2 tabular-nums font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--ink)]">
-              {loadingStats && !stats
-                ? '--'
-                : Number(summary.totalCallsPeriod || 0).toLocaleString()}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--ink-muted)]">
-              <span className="tabular-nums">
-                {formatExactTokens(Number(summary.totalTokensPeriod || 0))}
-              </span>
-              <span>·</span>
-              <span className="tabular-nums">
-                {summary.totalKeys || 0} {t('dash.kpi.keysMonitored')}
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-[var(--surface)] p-4">
-            <div className="text-xs font-semibold text-[var(--ink-muted)]">
-              {t('dash.kpi.topModel')}
-            </div>
-            <div
-              className="mt-2 truncate text-base font-bold text-[var(--accent)]"
-              title={topModel?.name || stats?.activeModel || ''}
-            >
-              <code>{topModel?.name || stats?.activeModel || '--'}</code>
-            </div>
-            <div className="mt-2 text-xs text-[var(--ink-muted)]">
-              {topModel
-                ? `${topModel.count.toLocaleString()} ${isEn ? 'calls' : 'panggilan'}`
-                : t('dash.kpi.topModelSub')}
-            </div>
-          </div>
-        </section>
-
-        {/* Primary Switchboard Navigation Tabs */}
-        <nav
-          role="tablist"
-          aria-label={isEn ? 'Dashboard sections' : 'Bagian konsol'}
-          className="flex flex-wrap items-center gap-1.5 rounded-lg bg-[var(--surface)] p-1.5"
+    <AnimatePresence mode="wait">
+      {checkingSession ? (
+        <motion.div
+          key="console-checking"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, scale: 0.96 }}
+          transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+          className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4"
         >
-          {(
-            [
-              { id: 'overview', label: t('dash.tab.overview') },
-              { id: 'providers', label: t('dash.tab.providers') },
-              { id: 'models', label: t('dash.tab.models') },
-              { id: 'history', label: t('dash.tab.history') },
-            ] as const
-          ).map((tab) => {
-            const selected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                role="tab"
-                type="button"
-                aria-selected={selected}
-                onClick={() => setActiveTab(tab.id)}
-                className={`min-h-11 flex-1 whitespace-nowrap rounded-md px-4 text-xs font-bold tracking-wide transition-colors sm:flex-none sm:text-sm ${
-                  selected
-                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                    : 'text-[var(--ink-muted)] hover:bg-[var(--surface-sunken)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Active View Panel */}
-        <div role="tabpanel">
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              <VpsControlDeck
-                kind="baileys"
-                token={token}
-                refreshSignal={refreshSignal}
-                onAuthLost={handleAuthLost}
-              />
-              <VpsControlDeck
-                kind="localai"
-                token={token}
-                refreshSignal={refreshSignal}
-                onAuthLost={handleAuthLost}
-              />
-            </div>
-          )}
-
-          {activeTab === 'providers' && stats && <PoolsAndUpstreamPanel stats={stats} />}
-          {activeTab === 'providers' && !stats && (
-            <div className="h-48 rounded-xl bg-[var(--surface)] opacity-70" />
-          )}
-
-          {activeTab === 'models' && stats && <ModelMatrixPanel stats={stats} />}
-          {activeTab === 'models' && !stats && (
-            <div className="h-48 rounded-xl bg-[var(--surface)] opacity-70" />
-          )}
-
-          {activeTab === 'history' && (
-            <DatasetExplorerPanel
-              token={token}
-              range={range}
-              platform={platform}
-              modelOptions={stats?.modelsBreakdown || []}
-              refreshSignal={refreshSignal}
-              onAuthLost={handleAuthLost}
-            />
-          )}
-        </div>
-      </main>
-
-      <footer className="mt-10 bg-[var(--surface)]/75">
-        <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-[var(--ink-muted)] sm:px-6">
-          <span>{t('footer.suite')}</span>
-          <div className="flex items-center gap-4">
-            <Link href="/" className="hover:text-[var(--ink)] hover:underline">
-              {t('footer.home')}
-            </Link>
-            <Link href="/privacy" className="hover:text-[var(--ink)] hover:underline">
-              {t('footer.privacy')}
-            </Link>
+          <div className="flex items-center gap-3 rounded-xl bg-[var(--surface)] px-5 py-4 text-sm font-semibold text-[var(--ink)]">
+            <motion.span
+              animate={{ rotate: [0, 12, -12, 0] }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+              className="inline-flex text-[var(--accent)]"
+            >
+              <RelayMark className="h-6 w-6" />
+            </motion.span>
+            <span>{isEn ? 'Verifying console session...' : 'Memeriksa sesi konsol...'}</span>
           </div>
-        </div>
-      </footer>
-    </div>
+        </motion.div>
+      ) : !token ? (
+        <AuthGateModal
+          key="console-auth-gate"
+          externalNotice={authNotice}
+          onAuthenticated={handleAuthenticated}
+        />
+      ) : (
+        <motion.div
+          key="console-workspace"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -16 }}
+          transition={{ duration: 0.42, ease: EASE_OUT_EXPO }}
+          className="min-h-dvh bg-[var(--bg)] text-[var(--ink)]"
+        >
+          {/* Console sticky header */}
+          <header className="sticky top-0 z-40 bg-[var(--bg)]">
+            <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/"
+                  className="group flex min-h-11 items-center gap-2.5 rounded-md pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                >
+                  <motion.span
+                    whileHover={{ rotate: -8, scale: 1.08 }}
+                    whileTap={{ scale: 0.94 }}
+                    transition={SPRING_TACTILE}
+                    className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--surface)] text-[var(--ink)]"
+                  >
+                    <RelayMark className="h-6 w-6" />
+                  </motion.span>
+                  <span className="flex flex-col leading-tight">
+                    <span className="font-[family-name:var(--font-display)] text-base font-bold tracking-tight text-[var(--ink)]">
+                      {t('dash.brand')}
+                    </span>
+                    <span className="text-[11px] font-medium text-[var(--ink-muted)]">
+                      {stats?.version ? `v${stats.version}` : 'Switchboard'} · {t('dash.backHome')}
+                    </span>
+                  </span>
+                </Link>
+
+                <span
+                  className={`hidden items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${
+                    stats?.isDatabaseConnected === false
+                      ? 'bg-[var(--warn-soft)] text-[var(--warn)]'
+                      : 'bg-[var(--ok-soft)] text-[var(--ok)]'
+                  }`}
+                >
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                  <span>
+                    {stats?.isDatabaseConnected === false
+                      ? isEn
+                        ? 'DB disconnected'
+                        : 'DB terputus'
+                      : t('dash.statusActive')}
+                  </span>
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={SPRING_TACTILE}
+                  onClick={() => setAutoRefresh((prev) => !prev)}
+                  aria-pressed={autoRefresh}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-xs font-semibold transition-colors ${
+                    autoRefresh
+                      ? 'bg-[var(--ok-soft)] text-[var(--ok)]'
+                      : 'bg-[var(--surface)] text-[var(--ink-muted)]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 rounded-full ${
+                      autoRefresh ? 'bg-[var(--ok)]' : 'bg-[var(--ink-faint)]'
+                    }`}
+                  />
+                  <span className="hidden sm:inline">
+                    {autoRefresh ? t('dash.auto') : t('dash.autoOff')}
+                  </span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_TACTILE}
+                  onClick={() => setRefreshSignal((s) => s + 1)}
+                  disabled={loadingStats}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)] disabled:opacity-50"
+                >
+                  <RefreshSpinIcon className={`h-4 w-4 ${loadingStats ? 'animate-spin' : ''}`} />
+                  <span className="hidden md:inline">{t('dash.refresh')}</span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_TACTILE}
+                  onClick={toggleTheme}
+                  aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-md bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)]"
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={theme}
+                      initial={{ opacity: 0, rotate: -45, scale: 0.85 }}
+                      animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                      exit={{ opacity: 0, rotate: 45, scale: 0.85 }}
+                      transition={{ duration: 0.16 }}
+                      className="inline-flex"
+                    >
+                      {theme === 'dark' ? (
+                        <ThemeSunIcon className="h-4 w-4" />
+                      ) : (
+                        <ThemeMoonIcon className="h-4 w-4" />
+                      )}
+                    </motion.span>
+                  </AnimatePresence>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_TACTILE}
+                  onClick={toggleLang}
+                  aria-label={t('nav.langSwitch')}
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-[var(--surface)] px-2.5 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)]"
+                >
+                  <GlobeLangIcon className="h-4 w-4" />
+                  <span className="font-semibold uppercase tabular-nums">{lang}</span>
+                </motion.button>
+
+                <motion.button
+                  type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.94 }}
+                  transition={SPRING_TACTILE}
+                  onClick={() => void handleLogout()}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-[var(--stop-soft)] px-3 text-xs font-semibold text-[var(--stop)] transition-colors hover:bg-[var(--stop)] hover:text-[var(--bg)]"
+                >
+                  <ShieldGateIcon className="h-4 w-4" />
+                  <span>{t('dash.logout')}</span>
+                </motion.button>
+              </div>
+            </div>
+            <ScrollProgressBar />
+          </header>
+
+          <main className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+            {/* Title & Global filter bar */}
+            <section className="flex flex-col gap-4 pb-2 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <KineticHeadline
+                  text={t('dash.title')}
+                  className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--ink)] sm:text-3xl"
+                />
+                <motion.p
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: 0.14, ease: EASE_OUT_EXPO }}
+                  className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)]"
+                >
+                  {t('dash.desc')}
+                </motion.p>
+              </div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.18, ease: EASE_OUT_EXPO }}
+                className="flex flex-col gap-2.5 sm:items-end"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Sliding spring Range selector */}
+                  <div
+                    role="group"
+                    aria-label={t('dash.filter.range')}
+                    className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--surface)] p-1"
+                  >
+                    {(
+                      [
+                        { id: 'today', label: t('dash.range.today') },
+                        { id: '7d', label: t('dash.range.7d') },
+                        { id: '14d', label: t('dash.range.14d') },
+                        { id: '30d', label: t('dash.range.30d') },
+                        { id: 'all', label: t('dash.filter.all') },
+                      ] as const
+                    ).map((item) => {
+                      const selected = range === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setRange(item.id)}
+                          className="relative min-h-10 rounded-md px-3 text-[13px] font-semibold"
+                        >
+                          {selected && (
+                            <motion.span
+                              layoutId="dash-range-pill"
+                              transition={SPRING_TACTILE}
+                              className="absolute inset-0 rounded-md bg-[var(--accent)]"
+                            />
+                          )}
+                          <span
+                            className={`relative z-10 transition-colors ${
+                              selected
+                                ? 'text-[var(--accent-ink)]'
+                                : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Sliding spring Platform selector */}
+                  <div
+                    role="group"
+                    aria-label={t('dash.filter.platform')}
+                    className="flex items-center gap-1 rounded-lg bg-[var(--surface)] p-1"
+                  >
+                    {(
+                      [
+                        { id: 'all', label: t('dash.filter.all') },
+                        { id: 'whatsapp', label: 'WA' },
+                        { id: 'telegram', label: 'TG' },
+                      ] as const
+                    ).map((item) => {
+                      const selected = platform === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setPlatform(item.id)}
+                          className="relative min-h-10 rounded-md px-3 text-[13px] font-semibold"
+                        >
+                          {selected && (
+                            <motion.span
+                              layoutId="dash-platform-pill"
+                              transition={SPRING_TACTILE}
+                              className="absolute inset-0 rounded-md bg-[var(--cobalt)]"
+                            />
+                          )}
+                          <span
+                            className={`relative z-10 transition-colors ${
+                              selected
+                                ? 'text-[var(--cobalt-ink)]'
+                                : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                            }`}
+                          >
+                            {item.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="tabular-nums text-xs font-medium text-[var(--ink-faint)]">
+                  {t('dash.syncLabel')}: {lastSyncText}
+                </div>
+              </motion.div>
+            </section>
+
+            <AnimatePresence>
+              {statsError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={SPRING_TACTILE}
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--stop-soft)] px-4 py-3 text-xs font-semibold text-[var(--stop)]"
+                >
+                  <span>{statsError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void fetchStats()}
+                    className="rounded bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--stop)]"
+                  >
+                    {isEn ? 'Retry' : 'Coba lagi'}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Executive KPI cards with staggered spring reveal + hover lift + value pop */}
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {kpiCards.map((card, idx) => (
+                <motion.div
+                  key={card.id}
+                  initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  whileHover={{ y: -4 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 200,
+                    damping: 22,
+                    delay: 0.08 + idx * 0.06,
+                  }}
+                  className="rounded-xl bg-[var(--surface)] p-4"
+                >
+                  <div className="text-xs font-semibold text-[var(--ink-muted)]">
+                    {card.label}
+                  </div>
+                  <AnimatePresence mode="wait" initial={false}>
+                    {card.isCode ? (
+                      <motion.div
+                        key={card.value}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18 }}
+                        className="mt-2 truncate text-base font-bold text-[var(--accent)]"
+                        title={card.value}
+                      >
+                        <code>{card.value}</code>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key={card.value}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2 }}
+                        className="mt-2 tabular-nums font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--ink)]"
+                      >
+                        {card.value}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                  {card.sub}
+                </motion.div>
+              ))}
+            </section>
+
+            {/* Primary Switchboard Navigation Tabs with sliding spring pill */}
+            <nav
+              role="tablist"
+              aria-label={isEn ? 'Dashboard sections' : 'Bagian konsol'}
+              className="flex flex-wrap items-center gap-1.5 rounded-xl bg-[var(--surface)] p-1.5"
+            >
+              {(
+                [
+                  { id: 'overview', label: t('dash.tab.overview') },
+                  { id: 'providers', label: t('dash.tab.providers') },
+                  { id: 'models', label: t('dash.tab.models') },
+                  { id: 'history', label: t('dash.tab.history') },
+                ] as const
+              ).map((tab) => {
+                const selected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    role="tab"
+                    type="button"
+                    aria-selected={selected}
+                    onClick={() => setActiveTab(tab.id)}
+                    className="relative min-h-11 flex-1 whitespace-nowrap rounded-lg px-4 text-xs font-bold tracking-wide sm:flex-none sm:text-sm"
+                  >
+                    {selected && (
+                      <motion.span
+                        layoutId="dash-main-tab-pill"
+                        transition={SPRING_TACTILE}
+                        className="absolute inset-0 rounded-lg bg-[var(--accent)]"
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 transition-colors ${
+                        selected
+                          ? 'text-[var(--accent-ink)]'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      {tab.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Active View Panel with smooth animated switch */}
+            <div role="tabpanel">
+              <AnimatePresence mode="wait" initial={false}>
+                {activeTab === 'overview' && (
+                  <motion.div
+                    key="panel-overview"
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+                    className="space-y-6"
+                  >
+                    <VpsControlDeck
+                      kind="baileys"
+                      token={token}
+                      refreshSignal={refreshSignal}
+                      onAuthLost={handleAuthLost}
+                    />
+                    <VpsControlDeck
+                      kind="localai"
+                      token={token}
+                      refreshSignal={refreshSignal}
+                      onAuthLost={handleAuthLost}
+                    />
+                  </motion.div>
+                )}
+
+                {activeTab === 'providers' && (
+                  <motion.div
+                    key="panel-providers"
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+                  >
+                    {stats ? (
+                      <PoolsAndUpstreamPanel stats={stats} />
+                    ) : (
+                      <div className="h-48 rounded-xl bg-[var(--surface)] opacity-70" />
+                    )}
+                  </motion.div>
+                )}
+
+                {activeTab === 'models' && (
+                  <motion.div
+                    key="panel-models"
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+                  >
+                    {stats ? (
+                      <ModelMatrixPanel stats={stats} />
+                    ) : (
+                      <div className="h-48 rounded-xl bg-[var(--surface)] opacity-70" />
+                    )}
+                  </motion.div>
+                )}
+
+                {activeTab === 'history' && (
+                  <motion.div
+                    key="panel-history"
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+                  >
+                    <DatasetExplorerPanel
+                      token={token}
+                      range={range}
+                      platform={platform}
+                      modelOptions={stats?.modelsBreakdown || []}
+                      refreshSignal={refreshSignal}
+                      onAuthLost={handleAuthLost}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </main>
+
+          <footer className="mt-10 bg-[var(--surface)]/75">
+            <ScrollReveal direction="up" amount={0.3}>
+              <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-[var(--ink-muted)] sm:px-6">
+                <span>{t('footer.suite')}</span>
+                <div className="flex items-center gap-4">
+                  <Link href="/" className="hover:text-[var(--ink)] hover:underline">
+                    {t('footer.home')}
+                  </Link>
+                  <Link href="/privacy" className="hover:text-[var(--ink)] hover:underline">
+                    {t('footer.privacy')}
+                  </Link>
+                </div>
+              </div>
+            </ScrollReveal>
+          </footer>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
