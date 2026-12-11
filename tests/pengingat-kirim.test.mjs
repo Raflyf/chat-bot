@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const WA = fs.readFileSync(new URL('../src/whatsapp_cloud.ts', import.meta.url), 'utf8');
-const CRON = fs.readFileSync(new URL('../api/cron/reminders.ts', import.meta.url), 'utf8');
+const CRON = fs.readFileSync(new URL('../src/api-handlers/cron/reminders.ts', import.meta.url), 'utf8');
 const REM = fs.readFileSync(new URL('../src/remind.ts', import.meta.url), 'utf8');
 
 test('kirim WA: mengembalikan status (bukan void)', () => {

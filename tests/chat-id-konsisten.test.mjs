@@ -91,7 +91,7 @@ test('chat_id: getContext menormalisasi saat BACA (data lama tetap terbaca)', ()
 
 test('KIRIM: Telegram Number() dibersihkan dari prefix', () => {
   // Bila chat_id berprefix "wa_", Number("wa_...") = NaN -> pengiriman GAGAL.
-  for (const f of ['src/remind.ts', 'api/cron/reminders.ts']) {
+  for (const f of ['src/remind.ts', 'src/api-handlers/cron/reminders.ts']) {
     const isi = baca(f);
     if (isi.includes('Number(chatId)')) {
       assert.ok(!/Number\(chatId\)/.test(isi), `${f} jangan Number(chatId) langsung`);

@@ -95,3 +95,10 @@ id_ed25519
 .env.staging
 service-account*.json
 credentials*.json
+
+# Next.js & Rust WASM build caches
+.next/
+out/
+rust/*/target/
+next-env.d.ts
+tsconfig.tsbuildinfo

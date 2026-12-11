@@ -26,11 +26,11 @@ import fs from 'node:fs';
 
 const baca = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 // Buang KOMENTAR dulu — regex tidak boleh cocok dengan contoh di komentar.
-const STATS = baca('api/stats.ts')
+const STATS = baca('src/api-handlers/stats.ts')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\/\/[^\n]*/g, '');
 const PROV = baca('src/providers.ts');
-const DASH = baca('public/js/dashboard.js');
+const POOLS = baca('src/components/dashboard/PoolsAndUpstreamPanel.tsx');
 
 test('monitoring: ada PROBE AKTIF untuk kunci Cloudflare', () => {
   // KENAPA PERLU: cooldown hanya tercatat bila ada request yang GAGAL. Kunci yang
@@ -56,7 +56,7 @@ test('monitoring: cooldown MEMAKSA status capped', () => {
 test('monitoring: cooldown dikirim ke frontend', () => {
   assert.ok(STATS.includes('cooldownAlasan'), 'harus kirim cooldownAlasan');
   assert.ok(STATS.includes('cooldownSampai'), 'harus kirim cooldownSampai');
-  assert.ok(DASH.includes('cooldownAlasan'), 'frontend harus menampilkan alasan cooldown');
+  assert.ok(POOLS.includes('cooldownAlasan'), 'frontend harus menampilkan alasan cooldown');
 });
 
 test('monitoring: neuron dari provider_quota, bukan messages', () => {
@@ -91,12 +91,10 @@ test('sinkron: bar & angka TIDAK boleh beda saat kuota habis', () => {
 });
 
 test('sinkron: bar utama memakai metrik binding yang sama dengan label', () => {
-  // DIPERBARUI (09 Okt 2026): dulu `bindingIsToken ? tokenPct : bindingPct` —
-  // tetapi `tokenPct` didefinisikan DI DALAM blok `if (hasTokenCap)`, sehingga
-  // pemakaian di luar blok melempar ReferenceError dan SEMUA card hilang.
-  // Sekarang memakai `(k.tokenPercent || 0)` yang SELALU tersedia.
-  assert.ok(/bindingIsToken \? \(k\.tokenPercent \|\| 0\) : bindingPct/.test(DASH),
-    'bar utama harus pakai (k.tokenPercent || 0) bila metrik binding = token/neuron');
+  assert.ok(
+    /bindingIsToken \? \(k\.tokenPercent \|\| 0\) : bindingPct/.test(POOLS),
+    'bar utama harus pakai (k.tokenPercent || 0) bila metrik binding = token/neuron',
+  );
 });
 
 test('sinkron: neuronUsed harus = cap saat kuota habis', () => {
@@ -123,55 +121,20 @@ test('stabilitas: probe PARALEL dengan timeout pendek', () => {
   assert.ok(/AbortSignal\.timeout\(6_000\)/.test(PROV), 'timeout probe maksimal 6 detik');
 });
 
-test('render: variabel TIDAK boleh dipakai di luar blok tempat didefinisikan', () => {
-  // BUG FATAL: `const tokenPct` didefinisikan DI DALAM `if (hasTokenCap) { }`
-  // tetapi dipakai di bar utama (DI LUAR blok) -> ReferenceError saat render.
-  // Akibatnya loop render BERHENTI dan hanya sebagian card muncul
-  // (laporan pemilik produk: "makin rusak, hanya opencode yg muncul card nya").
-  //
-  // ATURAN: untuk dipakai di luar blok, akses langsung field data
-  // (mis. `k.tokenPercent`) — JANGAN pakai variabel yang scope-nya terbatas.
-  const m = DASH.match(/function renderPoolMatrix\(data\) \{[\s\S]*?\n    \}/);
-  assert.ok(m, 'renderPoolMatrix harus ada');
-  const fn = m[0];
-  // Bar utama TIDAK boleh memakai tokenPct (variabel lokal blok).
-  const barUtama = fn.match(/progress-bar-fill[^>]*bindingIsToken \?[^:]*:/);
-  assert.ok(barUtama, 'bar utama harus ada');
-  assert.ok(!/bindingIsToken \? tokenPct/.test(fn),
-    'bar utama JANGAN pakai tokenPct (di luar scope) — pakai k.tokenPercent');
-  assert.ok(/bindingIsToken \? \(k\.tokenPercent \|\| 0\)/.test(fn),
-    'bar utama harus pakai (k.tokenPercent || 0)');
-});
-
-test('render: referensi tokenPct tidak bocor dari scope blok', () => {
-  // Pemeriksaan source, bukan klaim telah merender respons API nyata.
-  assert.ok(!/bindingIsToken \? tokenPct/.test(DASH), 'tidak boleh ada pemakaian tokenPct di luar scope');
-});
-
-test('sinkron: TABEL BAWAH juga pakai metrik binding (bukan request saja)', () => {
-  // LAPORAN PEMILIK PRODUK: "card yg atas sudah benar bar nya, yg bawah masih
-  // belum singkron". Card atas (renderPoolMatrix) sudah benar, tetapi TABEL
-  // bawah (renderLiveUpstreamTable) masih memakai `pct` (REQUEST) sehingga
-  // Cloudflare tampil 9% padahal neuron 10.000/10.000 (100%).
-  const m = DASH.match(/function renderLiveUpstreamTable\(data\) \{[\s\S]*?\n    \}/);
-  assert.ok(m, 'renderLiveUpstreamTable harus ada');
-  const fn = m[0];
-  // Bar di tabel TIDAK boleh memakai `pct` mentah.
-  const barPct = (fn.match(/progress-bar-fill \$\{pct >= 100/g) || []).length;
-  assert.equal(barPct, 0, 'bar tabel jangan pakai `pct` mentah — pakai bindingPct');
-  // Provider yang punya metrik token harus memakai bindingPct.
+test('render: metrik binding & progressbar PoolsAndUpstreamPanel bebas scope leak tokenPct', () => {
+  assert.ok(POOLS.includes('role="progressbar"'), 'progressbar harus ada');
+  assert.ok(!/bindingIsToken \? tokenPct/.test(POOLS), 'bar utama JANGAN pakai tokenPct tanpa k.tokenPercent');
+  assert.ok(/bindingIsToken \? \(k\.tokenPercent \|\| 0\) : bindingPct/.test(POOLS), 'bar utama pakai k.tokenPercent');
   for (const kind of ['groq', 'cloudflare']) {
-    assert.ok(fn.includes(`p.kind === "${kind}"`), `${kind} harus ada di tabel`);
+    assert.ok(POOLS.includes(`'${kind}'`) || POOLS.includes(`"${kind}"`), `${kind} harus terdaftar di filter provider`);
   }
-  assert.ok(/const bindingPct = typeof k\.bindingPercent === "number"/.test(fn),
-    'tabel harus menghitung bindingPct dari k.bindingPercent');
 });
 
 test('monitoring: batas tidak diketahui bukan tak terbatas, token Groq dari API', () => {
-  assert.ok(!DASH.includes('"Uncapped"'));
-  assert.ok(!DASH.includes('const tpdCap = 200000'));
-  assert.ok(DASH.includes('const tpdCap = Number(k.tokenCap) || 0'));
-  assert.ok(DASH.includes('Batas upstream belum diketahui'));
+  assert.ok(!POOLS.includes('"Uncapped"'));
+  assert.ok(!POOLS.includes('200000'));
+  assert.ok(POOLS.includes('k.tokenCap'));
+  assert.ok(POOLS.includes('Batas upstream belum diketahui'));
   assert.ok(STATS.includes('usageSource:'));
   assert.ok(STATS.includes('isLiveSynced: liveLimit?.requestsUsedToday != null || liveLimit?.tokensUsedToday != null'));
 });

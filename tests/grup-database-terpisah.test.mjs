@@ -86,8 +86,8 @@ test('ringkasan.ts membedakan header Ringkasan Grup vs privat', () => {
 test('isolasi kunci grup & wiring group_messages pada whatsapp_baileys, telegram, dataset, dan stats', () => {
   const BAIL = baca('src/whatsapp_baileys.ts');
   const TG = baca('src/telegram.ts');
-  const DATASET = baca('api/dataset.ts');
-  const STATS = baca('api/stats.ts');
+  const DATASET = baca('src/api-handlers/dataset.ts');
+  const STATS = baca('src/api-handlers/stats.ts');
 
   assert.match(BAIL, /const personalOwnerId = isGroup \? chatKey : nomorBaileys;/);
   assert.match(BAIL, /const sharedDataKey = isGroup \? chatKey : normChatId\(personalOwnerId, 'whatsapp'\);/);

@@ -38,7 +38,7 @@ const {
   DESKTOP_HEARTBEAT_TTL_SECS,
 } = await import('../src/baileys_backup_web.js');
 
-const { createBaileysBackupHandler } = await import('../api/baileys-backup.js');
+const { createBaileysBackupHandler } = await import('../src/api-handlers/baileys-backup.js');
 
 const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8');
 
@@ -469,34 +469,35 @@ test('7. Wiring, keamanan, batas fungsi Vercel, sintaks JS, & kepatuhan CSP dash
   assert.match(waSess, /__vps_keepalive_state\.json/, 'clearSessionInSupabase wajib melindungi state keepalive VPS');
 
   const vercelJson = JSON.parse(read('vercel.json'));
-  assert.ok(vercelJson.functions['api/baileys-backup.ts'], 'vercel.json harus mendaftarkan api/baileys-backup.ts');
+  assert.equal(vercelJson.framework, 'nextjs', 'vercel.json harus memakai framework nextjs');
 
-  const apiRoot = path.resolve(new URL('../api', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+  const apiRoot = path.resolve(new URL('../src/app/api', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
   let apiCount = 0;
   const walkApi = (dir) => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
       if (ent.isDirectory()) walkApi(path.join(dir, ent.name));
-      else if (ent.name.endsWith('.ts')) apiCount++;
+      else if (ent.name === 'route.ts') apiCount++;
     }
   };
   walkApi(apiRoot);
   assert.ok(apiCount <= 12, `Vercel Hobby max 12 Serverless Functions (saat ini ${apiCount})`);
 
-  const reminders = read('api/cron/reminders.ts');
+  const reminders = read('src/api-handlers/cron/reminders.ts');
   assert.match(reminders, /cobaAutoResumeDariCron/, 'cron/reminders harus memanggil cobaAutoResumeDariCron');
   assert.match(reminders, /jalankanKeepaliveVps/, 'cron/reminders harus menjalankan keepalive VPS');
 
-  const dashHtml = read('public/dashboard.html');
-  assert.match(dashHtml, /id="baileys-backup-section"/);
-  assert.match(dashHtml, /src="\/js\/baileys-backup\.js"/);
-  assert.match(dashHtml, /id="bb-btn-keepalive"/);
-  assert.match(dashHtml, /id="bb-btn-ping"/);
-  assert.ok(!/onclick=|onchange=/.test(dashHtml), 'dashboard.html tidak boleh memakai inline event handler');
+  const dashView = read('src/components/dashboard/DashboardView.tsx');
+  const vpsDeck = read('src/components/dashboard/VpsControlDeck.tsx');
+  assert.match(dashView, /<VpsControlDeck[\s\S]*kind="baileys"/);
+  assert.match(vpsDeck, /postAction\('keepalive'/);
+  assert.match(vpsDeck, /postAction\('check'/);
+  assert.match(vpsDeck, /postAction\('resume'/);
+  assert.ok(!/\bonclick=|\bonchange=/.test(vpsDeck), 'VpsControlDeck tidak boleh memakai inline HTML handler');
 
-  const jsPath = path.resolve(new URL('../public/js/baileys-backup.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+  const themeInitPath = path.resolve(new URL('../public/js/theme-init.js', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
   assert.doesNotThrow(() => {
-    execFileSync(process.execPath, ['--check', jsPath], { stdio: 'pipe' });
-  }, 'public/js/baileys-backup.js harus lolos node --check');
+    execFileSync(process.execPath, ['--check', themeInitPath], { stdio: 'pipe' });
+  }, 'public/js/theme-init.js harus lolos node --check');
 });
 
 test('8. Keepalive web: auto=true hormati enabled:false, setKeepaliveMode(false) DELETE lease & catat aktivitas', async () => {
@@ -558,9 +559,9 @@ test('8. Keepalive web: auto=true hormati enabled:false, setKeepaliveMode(false)
     storedCloud.recentEvents.some((e) => e.message.includes('Auto-Ping VPS (Web): NONAKTIF')),
   );
 
-  // 4. Pastikan client JS menjaga auto-ping saat tab tersembunyi atau VPS tidak RUNNING
-  const jsSrc = read('public/js/baileys-backup.js');
-  assert.match(jsSrc, /function isKeepaliveDue\(\)[\s\S]{0,220}document\.hidden/);
-  assert.match(jsSrc, /function isKeepaliveDue\(\)[\s\S]{0,260}vpsAvailability\s*!==\s*"running"/);
-  assert.match(jsSrc, /function syncKeepaliveAutoTimer\(\)[\s\S]{0,260}vpsAvailability\s*===\s*"running"/);
+  // 4. Pastikan client React menjaga auto-ping saat tab tersembunyi atau VPS tidak running
+  const deckSrc = read('src/components/dashboard/VpsControlDeck.tsx');
+  assert.match(deckSrc, /snapshot\.vpsAvailability !== 'running'/);
+  assert.match(deckSrc, /document\.hidden/);
+  assert.match(deckSrc, /postAction\('keepalive', \{ auto: true \}\)/);
 });

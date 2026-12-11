@@ -15,7 +15,7 @@ import {
   setLocalAiPrimaryMode,
 } from '../src/local_ai_vps.ts';
 import { defaultKeepaliveState } from '../src/vps_keepalive.ts';
-import { createBaileysBackupHandler } from '../api/baileys-backup.ts';
+import { createBaileysBackupHandler } from '../src/api-handlers/baileys-backup.ts';
 
 function createMockRes() {
   const out = { statusCode: 200, headers: {}, body: null };
@@ -221,22 +221,19 @@ test('cron VPS 2 melakukan auto-resume saat paused dan autoResumeEnabled=true', 
   resetLocalAiVpsCacheUntukTest();
 });
 
-test('UI dashboard memuat panel VPS 2, tombol ON/OFF Model Utama, dan wiring script', () => {
-  const html = fs.readFileSync(new URL('../public/dashboard.html', import.meta.url), 'utf8');
-  const js = fs.readFileSync(new URL('../public/js/local-ai-vps.js', import.meta.url), 'utf8');
-  const dash = fs.readFileSync(new URL('../public/js/dashboard.js', import.meta.url), 'utf8');
+test('UI dashboard memuat panel VPS 2, tombol ON/OFF Model Utama, dan wiring kontrol', () => {
+  const deck = fs.readFileSync(new URL('../src/components/dashboard/VpsControlDeck.tsx', import.meta.url), 'utf8');
+  const dash = fs.readFileSync(new URL('../src/components/dashboard/DashboardView.tsx', import.meta.url), 'utf8');
 
-  assert.ok(html.includes('id="local-ai-vps-section"'));
-  assert.ok(html.includes('id="ai2-btn-primary"'));
-  assert.ok(html.includes('id="ai2-btn-auto-resume"'));
-  assert.ok(html.includes('id="ai2-btn-keepalive"'));
-  assert.ok(html.includes('id="ai2-btn-ping"'));
-  assert.ok(html.includes('id="ai2-btn-resume"'));
-  assert.ok(html.includes('id="ai2-btn-check"'));
-  assert.ok(html.includes('<script src="/js/local-ai-vps.js"></script>'));
-  assert.ok(js.includes('action: "set_primary"'));
-  assert.ok(js.includes('/api/baileys-backup?target=ai'));
-  assert.ok(dash.includes('window.LocalAiVpsPanel'));
+  assert.ok(dash.includes('<VpsControlDeck'));
+  assert.ok(dash.includes('kind="localai"'));
+  assert.ok(deck.includes("postAction('set_primary'"));
+  assert.ok(deck.includes("postAction('set_mode'"));
+  assert.ok(deck.includes("postAction('set_keepalive'"));
+  assert.ok(deck.includes("postAction('keepalive')"));
+  assert.ok(deck.includes("postAction('resume')"));
+  assert.ok(deck.includes("postAction('check')"));
+  assert.ok(deck.includes('/api/baileys-backup?target=ai'));
 });
 
 test('kontrak skema DB: src/local_ai_vps.ts memakai kolom content (JSON string) pada whatsapp_sessions, bukan kolom data', () => {

@@ -11,8 +11,8 @@ import path from 'node:path';
 import ts from 'typescript';
 
 const root = process.cwd();
-const AREAS = ['src', 'api', 'public', 'tests', 'sql', 'scripts'];
-const SKIP = /node_modules|[\\/]\.git[\\/]|public[\\/]stickers|scratch[\\/]|dist[\\/]/;
+const AREAS = ['src', 'rust', 'public', 'tests', 'sql', 'scripts'];
+const SKIP = /node_modules|[\\/]\.git[\\/]|public[\\/]stickers|scratch[\\/]|dist[\\/]|target[\\/]/;
 
 function walk(dir, acc = []) {
   if (!fs.existsSync(dir)) return acc;
@@ -20,7 +20,7 @@ function walk(dir, acc = []) {
     const p = path.join(dir, e.name);
     if (SKIP.test(p)) continue;
     if (e.isDirectory()) walk(p, acc);
-    else if (/\.(ts|mjs|js|sql|py|html|css)$/.test(e.name)) acc.push(p);
+    else if (/\.(ts|tsx|mjs|js|rs|sql|py|html|css)$/.test(e.name)) acc.push(p);
   }
   return acc;
 }
@@ -56,8 +56,13 @@ for (const f of files) {
   const rel = path.relative(root, f).replaceAll('\\', '/');
   const text = fs.readFileSync(f, 'utf8');
   const rec = { path: rel, lines: text.split('\n').length, kind: rel.split('/')[0], exports: [], imports: [], tests: [] };
-  if (/\.(ts|mjs|js)$/.test(rel)) {
-    const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, rel.endsWith('.ts') ? ts.ScriptKind.TS : ts.ScriptKind.JS);
+  if (/\.(ts|tsx|mjs|js)$/.test(rel)) {
+    const kind = rel.endsWith('.tsx')
+      ? ts.ScriptKind.TSX
+      : rel.endsWith('.ts')
+        ? ts.ScriptKind.TS
+        : ts.ScriptKind.JS;
+    const sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, kind);
     const add = (arr, v) => { if (v && !arr.includes(v)) arr.push(v); };
     const visit = (node) => {
       const mods = ts.canHaveModifiers(node) ? ts.getModifiers(node) || [] : [];
@@ -130,14 +135,18 @@ P('## Titik masuk');
 P('');
 const byPath = new Set(records.map((r) => r.path));
 for (const e of [
-  ['api/webhook.ts', 'Webhook Telegram (serverless).'],
-  ['api/whatsapp.ts', 'Webhook WhatsApp Cloud + verifikasi signature.'],
-  ['api/health.ts', 'Health check produksi: versi, database, provider.'],
-  ['api/stats.ts', 'Metrik dashboard: kuota, kunci, model, pool.'],
-  ['api/baileys-backup.ts', 'API admin kontrol VPS 1 (Baileys) & VPS 2 (Local AI), Auto-Ping, Resume.'],
-  ['api/dataset.ts', 'Ekspor riwayat percakapan (CSV/JSON).'],
-  ['api/admin-otp.ts', 'Auth admin: PIN, OTP, sesi, purge data.'],
-  ['api/cron/reminders.ts', 'Cron pengingat jatuh tempo, lifecycle VPS, keepalive, & Auto-Resume.'],
+  ['src/app/api/webhook/route.ts', 'Webhook Telegram (Next.js App Router).'],
+  ['src/app/api/whatsapp/route.ts', 'Webhook WhatsApp Cloud + verifikasi signature.'],
+  ['src/app/api/health/route.ts', 'Health check produksi: versi, database, provider.'],
+  ['src/app/api/stats/route.ts', 'Metrik dashboard: kuota, kunci, model, pool.'],
+  ['src/app/api/baileys-backup/route.ts', 'API admin kontrol VPS 1 (Baileys) & VPS 2 (Local AI), Auto-Ping, Resume.'],
+  ['src/app/api/dataset/route.ts', 'Ekspor riwayat percakapan (CSV/JSON).'],
+  ['src/app/api/admin-otp/route.ts', 'Auth admin: PIN, OTP, sesi, purge data.'],
+  ['src/app/api/cron/reminders/route.ts', 'Cron pengingat jatuh tempo, lifecycle VPS, keepalive, & Auto-Resume.'],
+  ['src/app/page.tsx', 'Landing page Next.js + Rust WASM 6-stage simulator.'],
+  ['src/app/dashboard/page.tsx', 'Konsol admin switchboard interaktif (PIN + OTP gated).'],
+  ['src/app/privacy/page.tsx', 'Halaman kebijakan privasi & pemisahan data.'],
+  ['rust/freeaibot-relay/src/lib.rs', 'Mesin Rust WebAssembly simulasi relai, filter riwayat, & ekspor CSV aman.'],
   ['src/index.ts', 'Runner lokal: Telegram polling + Baileys.'],
   ['src/telegram.ts', 'Handler seluruh pesan Telegram.'],
   ['src/whatsapp_cloud.ts', 'Handler pesan WhatsApp Cloud.'],
@@ -145,7 +154,7 @@ for (const e of [
   ['src/skills.ts', 'Persona, prompt, sanitasi, autoReply.'],
   ['src/voice.ts', 'Sistem Voice Note (VN) obrolan, nyanyi acapella, Ogg Opus, & lookup lirik.'],
   ['src/providers.ts', 'Urutan tier, race, failover provider (6 cloud tier + Local AI VPS).'],
-]) if (byPath.has(e[0])) P('- `' + e[0] + '` — ' + e[1]);
+]) if (byPath.has(e[0])) P('- `' + e[0] + '` - ' + e[1]);
 P('');
 P('## Peta cepat: topik ke file');
 P('');
@@ -155,8 +164,8 @@ const topics = {
   'Routing provider, failover, race, & AI lokal VPS 2': ['src/providers.ts', 'src/local_ai_vps.ts', 'src/limits.ts', 'src/quota.ts', 'src/neuron.ts', 'src/cooldown.ts'],
   'Kontrak env dan daftar model': ['src/env.ts'],
   'Riwayat dan cache konteks': ['src/memory.ts', 'src/db.ts', 'src/chat_id.ts'],
-  'Telegram': ['src/telegram.ts', 'api/webhook.ts'],
-  'WhatsApp Cloud': ['src/whatsapp_cloud.ts', 'api/whatsapp.ts'],
+  'Telegram': ['src/telegram.ts', 'src/api-handlers/webhook.ts', 'src/app/api/webhook/route.ts'],
+  'WhatsApp Cloud': ['src/whatsapp_cloud.ts', 'src/api-handlers/whatsapp.ts', 'src/app/api/whatsapp/route.ts'],
   'WhatsApp Baileys': ['src/whatsapp_baileys.ts', 'src/baileys_brain.ts', 'src/whatsapp_session.ts'],
   'Media: gambar, stiker, audio, dokumen, video': ['src/media.ts', 'src/media_guard.ts', 'src/documents.ts'],
   'Stiker: aset, label, cooldown': ['src/stickers.ts', 'src/sticker-manifest.ts'],
@@ -165,11 +174,11 @@ const topics = {
   'Catatan, tugas, keuangan, kebiasaan, ringkasan': ['src/notes.ts', 'src/ringkasan.ts'],
   'Pengingat': ['src/remind.ts', 'src/reminder-repeat.ts', 'src/reminder-dedup.ts', 'src/reminder-ubah.ts', 'src/reminder-multihari.ts'],
   'Zona waktu dan profil user': ['src/timezone.ts', 'src/user-profile.ts', 'src/user_facts.ts'],
-  'Keamanan admin & laporan': ['src/admin_auth.ts', 'src/rate_limit.ts', 'api/admin-otp.ts', 'api/laporan.ts'],
-  'Dashboard metrik': ['api/stats.ts', 'public/js/dashboard.js', 'public/dashboard.html', 'public/css/console.css', 'public/js/i18n.js'],
-  'Landing dan UI publik': ['public/index.html', 'public/privacy.html'],
+  'Keamanan admin & laporan': ['src/admin_auth.ts', 'src/rate_limit.ts', 'src/api-handlers/admin-otp.ts', 'src/api-handlers/laporan.ts'],
+  'Dashboard metrik & Konsol React': ['src/api-handlers/stats.ts', 'src/components/dashboard/DashboardView.tsx', 'src/components/dashboard/VpsControlDeck.tsx', 'src/components/dashboard/PoolsAndUpstreamPanel.tsx', 'src/components/dashboard/ModelMatrixPanel.tsx', 'src/components/dashboard/DatasetExplorerPanel.tsx', 'src/lib/i18n.tsx'],
+  'Landing, Simulator WASM & UI publik': ['src/app/page.tsx', 'src/app/privacy/page.tsx', 'src/components/landing/LandingView.tsx', 'src/components/landing/RelaySimulator.tsx', 'src/lib/wasm-relay.ts', 'rust/freeaibot-relay/src/lib.rs'],
   'Mode grup': ['src/group_mode.ts', 'src/group_db.ts'],
-  'Monitor pengiriman, VPS, & Baileys Backup': ['src/wa_monitor.ts', 'src/vps_monitor.ts', 'src/vps_keepalive.ts', 'src/baileys_backup_web.ts', 'api/baileys-backup.ts'],
+  'Monitor pengiriman, VPS, & Baileys Backup': ['src/wa_monitor.ts', 'src/vps_monitor.ts', 'src/vps_keepalive.ts', 'src/baileys_backup_web.ts', 'src/api-handlers/baileys-backup.ts'],
   'Perintah bot (satu sumber)': ['src/commands.ts'],
   'Logger dan observabilitas': ['src/logger.ts'],
 };
@@ -205,12 +214,13 @@ for (const r of records.filter((r) => r.kind === 'src' || r.kind === 'api').sort
   if (set.length) P('| `' + r.path + '` | ' + set.slice(0, 8).map((x) => '`' + x + '`').join(', ') + (set.length > 8 ? ', ...' : '') + ' |');
 }
 P('');
-P('## API HTTP');
+P('## API HTTP (src/app/api)');
 P('');
 P('| Route | File | Baris |');
 P('| --- | --- | --- |');
-for (const r of records.filter((r) => r.kind === 'api').sort((a, b) => a.path.localeCompare(b.path))) {
-  P('| `/api/' + path.basename(r.path).replace(/\.ts$/, '') + '` | `' + r.path + '` | ' + r.lines + ' |');
+for (const r of records.filter((r) => r.path.startsWith('src/app/api/') && r.path.endsWith('/route.ts')).sort((a, b) => a.path.localeCompare(b.path))) {
+  const route = '/' + r.path.replace(/^src\/app\//, '').replace(/\/route\.ts$/, '');
+  P('| `' + route + '` | `' + r.path + '` | ' + r.lines + ' |');
 }
 P('');
 P('## Skema database (sql/)');
@@ -243,7 +253,7 @@ P('');
 P('- `src/env.ts` — kontrak env dan daftar model.');
 P('- `src/providers.ts` — urutan tier, race, propagasi abort.');
 P('- `src/quota.ts`, `src/limits.ts`, `src/neuron.ts` — pencatatan kuota; kesalahan di sini merusak metrik.');
-P('- `api/stats.ts` + `public/js/dashboard.js` — kontrak berpasangan, ubah bersamaan.');
+P('- `src/api-handlers/stats.ts` + `src/components/dashboard/*` — kontrak berpasangan, ubah bersamaan.');
 P('- `.env`, `.env.local` — rahasia; jangan pernah dicetak.');
 P('');
 fs.writeFileSync('CODEBASE_MAP.md', L.join('\n'));

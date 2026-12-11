@@ -107,7 +107,7 @@ test('failover maintenance Cloud API: Baileys langsung ambil semua WA, Cloud tun
 test('wiring: Baileys, Cloud, Cron, dan Multi-Hari terpasang konsisten tanpa kebocoran', () => {
   const BAILEYS = baca('src/whatsapp_baileys.ts');
   const CLOUD = baca('src/whatsapp_cloud.ts');
-  const CRON = baca('api/cron/reminders.ts');
+  const CRON = baca('src/api-handlers/cron/reminders.ts');
   const NOTES = baca('src/notes.ts');
 
   assert.match(BAILEYS, /startBaileysReminderWorker/);

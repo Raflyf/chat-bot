@@ -3,12 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { config } from '../src/env.ts';
-import { getModelCatalog } from '../api/stats.ts';
+import { getModelCatalog } from '../src/api-handlers/stats.ts';
 
-const DASH = fs.readFileSync(new URL('../public/js/dashboard.js', import.meta.url), 'utf8');
-const STATS = fs.readFileSync(new URL('../api/stats.ts', import.meta.url), 'utf8');
-const helper = DASH.slice(DASH.indexOf('function modelUsageId('), DASH.indexOf('const SESSION_TOKEN_KEY'));
-const modelUsageId = vm.runInNewContext(helper + '; modelUsageId');
+const MODEL_PANEL = fs.readFileSync(new URL('../src/components/dashboard/ModelMatrixPanel.tsx', import.meta.url), 'utf8');
+const POOLS_PANEL = fs.readFileSync(new URL('../src/components/dashboard/PoolsAndUpstreamPanel.tsx', import.meta.url), 'utf8');
+const STATS = fs.readFileSync(new URL('../src/api-handlers/stats.ts', import.meta.url), 'utf8');
+const fnStart = MODEL_PANEL.indexOf('function modelUsageId(');
+const fnEnd = MODEL_PANEL.indexOf('export function ModelMatrixPanel');
+const rawHelper = MODEL_PANEL
+  .slice(fnStart, fnEnd)
+  .replace('const KNOWN_PROVIDERS', 'var KNOWN_PROVIDERS')
+  .replace(/function modelUsageId\(([^)]+)\):\s*string/, 'function modelUsageId(value)');
+const prelude = MODEL_PANEL.slice(MODEL_PANEL.indexOf('const KNOWN_PROVIDERS'), fnStart);
+const modelUsageId = vm.runInNewContext(prelude + '\n' + rawHelper + '; modelUsageId');
 const catalog = getModelCatalog();
 const m = config.models;
 const text = [
@@ -37,7 +44,7 @@ test('katalog API mencakup semua model runtime tepat sekali per provider', () =>
     for (const model of models) assert.equal(catalog.find(c => c.id === p + '/' + model)?.tier, index + 1);
   }
   assert.ok(catalog.every(c => !['dahl', 'nvidia'].includes(c.provider)));
-  assert.ok(DASH.includes('data.modelCatalog'));
+  assert.ok(MODEL_PANEL.includes('stats.modelCatalog'));
 });
 
 test('model qualified dan prefiks media cocok tepat satu kartu, tanpa silang gateway', () => {
@@ -52,29 +59,27 @@ test('model qualified dan prefiks media cocok tepat satu kartu, tanpa silang gat
 });
 
 test('penghitungan menjumlahkan prefiks media tanpa mengambil hit pertama saja', () => {
-  const match = DASH.match(/function getCount\(matchKeys\) \{[\s\S]*?\n      \}/);
+  const match = MODEL_PANEL.match(/const getCount = \(id: string\) =>[\s\S]*?\n\s*\);/);
   assert.ok(match);
-  const count = vm.runInNewContext(helper + '\n' + match[0] + '; getCount', {
-    modelsBreakdown: [
+  const countFn = match[0].replace('(id: string)', '(id)');
+  const count = vm.runInNewContext(prelude + '\n' + rawHelper + '\n' + countFn + '; getCount', {
+    breakdown: [
       { name: 'groq/qwen/qwen3.8-27b', count: 2 },
       { name: 'local-parser/groq/qwen/qwen3.8-27b#t=1,2,3', count: 3 },
       { name: 'dreamprompting/groq/qwen/qwen3.8-27b', count: 7 },
     ],
   });
-  assert.equal(count(['groq/qwen/qwen3.8-27b']), 5);
-  assert.equal(count(['dreamprompting/groq/qwen/qwen3.8-27b']), 7);
+  assert.equal(count('groq/qwen/qwen3.8-27b'), 5);
+  assert.equal(count('dreamprompting/groq/qwen/qwen3.8-27b'), 7);
   assert.ok(!STATS.includes('&& isModelActive(model) &&'), 'histori tidak boleh disaring dengan katalog aktif');
-  assert.ok(!DASH.includes('keyLower.includes(kl)'), 'MRU tidak boleh cocok substring');
+  assert.ok(!MODEL_PANEL.includes('keyLower.includes(kl)'), 'MRU tidak boleh cocok substring');
 });
 
 test('cooldown: "concurrency capacity" BUKAN limit harian (rpd)', () => {
   const PROV = fs.readFileSync(new URL('../src/providers.ts', import.meta.url), 'utf8');
-  // Harus ada alasan 'concurrency' terpisah dari 'rpd'.
   assert.ok(/'concurrency'/.test(PROV), 'harus ada alasan cooldown "concurrency"');
-  // Pola concurrency TIDAK boleh lagi berada di baris yang sama dengan insufficient_quota.
   const barisQuota = PROV.split('\n').find((l) => /insufficient_quota/.test(l) && /test\(msg\)/.test(l));
   assert.ok(barisQuota, 'harus ada baris pola kuota habis');
   assert.ok(!/concurrency capacity/.test(barisQuota), 'concurrency TIDAK boleh digabung dengan kuota habis');
-  // Label dashboard untuk concurrency.
-  assert.ok(/kapasitas penuh/.test(DASH), 'dashboard harus melabeli concurrency sebagai "kapasitas penuh"');
+  assert.ok(/kapasitas penuh/.test(POOLS_PANEL), 'dashboard harus melabeli concurrency sebagai "kapasitas penuh"');
 });

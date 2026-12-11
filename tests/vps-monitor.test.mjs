@@ -296,7 +296,7 @@ test('9. Kepatuhan pasif & wiring: tidak ada /exec, /activity-leases, setInterva
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\/\/.*$/gm, '');
   const WA_SESS = baca('src/whatsapp_session.ts');
-  const CRON = baca('api/cron/reminders.ts');
+  const CRON = baca('src/api-handlers/cron/reminders.ts');
   const BAILEYS = baca('src/whatsapp_baileys.ts');
 
   assert.ok(!/\/exec\b/.test(VPS_MON), 'vps_monitor.ts tidak boleh memanggil /exec');

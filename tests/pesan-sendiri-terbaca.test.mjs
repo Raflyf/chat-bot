@@ -79,7 +79,7 @@ test('KIRIM: nomor WA dibersihkan dari prefix wa_ (jangan sampai gagal kirim)', 
 });
 
 test('KIRIM: cron & baileys memakai nomorWhatsApp()', () => {
-  const cron = fs.readFileSync(new URL('../api/cron/reminders.ts', import.meta.url), 'utf8');
+  const cron = fs.readFileSync(new URL('../src/api-handlers/cron/reminders.ts', import.meta.url), 'utf8');
   const bai = fs.readFileSync(new URL('../src/whatsapp_baileys.ts', import.meta.url), 'utf8');
   assert.ok(cron.includes('nomorWhatsApp('), 'cron harus memakai nomorWhatsApp');
   assert.ok(bai.includes('nomorWhatsApp('), 'baileys harus memakai nomorWhatsApp');

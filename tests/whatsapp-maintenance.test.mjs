@@ -21,7 +21,7 @@ const ENV_TS = baca('src/env.ts');
 const ENV_EX = baca('.env.example');
 const CLOUD = baca('src/whatsapp_cloud.ts');
 const BAILEYS = baca('src/whatsapp_baileys.ts');
-const HEALTH = baca('api/health.ts');
+const HEALTH = baca('src/api-handlers/health.ts');
 const MONITOR = baca('src/wa_monitor.ts');
 const README = baca('README.md');
 
@@ -66,15 +66,15 @@ test('2. Hasil kirim pemberitahuan pemeliharaan DIPERIKSA (tidak diabaikan)', ()
 });
 
 test('3. Landing page tidak mengklaim "Online 24/7" untuk WhatsApp saat pemeliharaan', () => {
-  const HTML = baca('public/index.html');
-  const STATUS = baca('public/js/status-wa.js');
-  assert.match(HTML, /status-wa\.js/, 'landing harus memuat penanda status');
-  assert.match(STATUS, /whatsapp_maintenance/, 'penanda harus membaca status dari /api/health');
-  assert.match(STATUS, /WhatsApp Maintenance/, 'harus menampilkan label pemeliharaan');
-  assert.match(STATUS, /status-pill--warn/, 'harus memberi gaya peringatan');
-  // Gaya peringatan harus ada di CSS.
-  assert.match(baca('public/css/landing.css'), /\.status-pill--warn/);
-  // Health harus melaporkan statusnya.
+  const HEADER = baca('src/components/SiteHeader.tsx');
+  const LANDING = baca('src/components/landing/LandingView.tsx');
+  const I18N = baca('src/lib/i18n.tsx');
+  const CSS = baca('src/app/globals.css');
+  assert.match(LANDING, /\/api\/health/, 'landing harus memuat status dari /api/health');
+  assert.match(LANDING, /whatsapp_maintenance/, 'penanda harus membaca status whatsapp_maintenance');
+  assert.match(I18N, /WhatsApp Maintenance/, 'harus menampilkan label pemeliharaan');
+  assert.match(HEADER, /status-pill--warn/, 'harus memberi gaya peringatan');
+  assert.match(CSS, /\.status-pill--warn/, 'CSS harus memuat kelas .status-pill--warn');
   assert.match(HEALTH, /whatsapp_maintenance/, 'health harus melaporkan whatsapp_maintenance');
   assert.match(HEALTH, /whatsappMaintenanceMode/, 'health membaca mode dari config');
 });

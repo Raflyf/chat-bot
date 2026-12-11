@@ -28,8 +28,13 @@ function semuaSrc() {
   const walk = (dir) => {
     for (const nama of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, nama.name);
-      if (nama.isDirectory()) walk(p);
-      else if (nama.name.endsWith('.ts')) hasil.push(fs.readFileSync(p, 'utf8'));
+      if (nama.isDirectory()) {
+        if (p.endsWith(path.join('src', 'app')) || p.endsWith(path.join('src', 'components'))) continue;
+        walk(p);
+      } else if (nama.name.endsWith('.ts')) {
+        if (p.endsWith(path.join('api-handlers', 'laporan.ts'))) continue;
+        hasil.push(fs.readFileSync(p, 'utf8'));
+      }
     }
   };
   walk(SRC_DIR.pathname.replace(/^\//, '').replace(/\//g, path.sep));
@@ -63,22 +68,22 @@ test('ISOLASI: ada peringatan eksplisit di memory.ts', () => {
   assert.ok(mem.includes('tercemar'), 'harus jelaskan alasan (jangan tercemar)');
 });
 
-test('ANALISIS: api/laporan.ts menganalisis keluhan lewat AI', () => {
-  const api = fs.readFileSync(new URL('../api/laporan.ts', import.meta.url), 'utf8');
+test('ANALISIS: src/api-handlers/laporan.ts menganalisis keluhan lewat AI', () => {
+  const api = fs.readFileSync(new URL('../src/api-handlers/laporan.ts', import.meta.url), 'utf8');
   assert.ok(api.includes('analisisKeluhan'), 'harus ada fungsi analisisKeluhan');
   assert.ok(api.includes('dynamicNotice'), 'harus pakai model AI');
   assert.ok(api.includes('analisis'), 'hasil analisis harus disimpan');
 });
 
 test('ANALISIS: analisis TIDAK ditulis ke memori (messages/corrections)', () => {
-  const api = fs.readFileSync(new URL('../api/laporan.ts', import.meta.url), 'utf8');
-  // api/laporan.ts boleh menulis ke `laporan`, tapi TIDAK ke messages/corrections.
+  const api = fs.readFileSync(new URL('../src/api-handlers/laporan.ts', import.meta.url), 'utf8');
+  // laporan.ts boleh menulis ke `laporan`, tapi TIDAK ke messages/corrections.
   assert.ok(!/\.from\(\s*['"`]corrections['"`]\s*\)\s*\.insert/.test(api), 'jangan tulis ke corrections');
   assert.ok(!/\.from\(\s*['"`]messages['"`]\s*\)\s*\.insert/.test(api), 'jangan tulis ke messages');
 });
 
-test('ISOLASI: jaminan tertulis di api/laporan.ts', () => {
-  const api = fs.readFileSync(new URL('../api/laporan.ts', import.meta.url), 'utf8');
+test('ISOLASI: jaminan tertulis di src/api-handlers/laporan.ts', () => {
+  const api = fs.readFileSync(new URL('../src/api-handlers/laporan.ts', import.meta.url), 'utf8');
   assert.ok(api.includes('ISOLASI TOTAL'), 'harus ada jaminan ISOLASI TOTAL');
   assert.ok(api.includes('JANGAN pernah menambahkan kode yang membaca tabel'), 'harus ada aturan untuk pengembang');
 });

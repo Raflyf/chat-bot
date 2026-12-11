@@ -62,7 +62,7 @@ test('perbaikan struktural audit v36 terpasang lengkap di seluruh modul target',
   const MEMORY = baca('src/memory.ts');
   const WEB = baca('src/web.ts');
   const TG = baca('src/telegram.ts');
-  const BACKUP = baca('api/cron/backup.ts');
+  const BACKUP = baca('src/api-handlers/cron/backup.ts');
 
   assert.match(REMIND, /patch\.repeat_kind\s*=\s*'none'/);
   assert.doesNotMatch(REMIND, /patch\.repeat_kind\s*=\s*null/);

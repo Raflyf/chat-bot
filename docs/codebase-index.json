@@ -1,354 +1,16 @@
 [
  {
-  "path": "api/admin-otp.ts",
-  "lines": 362,
-  "kind": "api",
-  "exports": [
-   "fn handler"
-  ],
-  "imports": [
-   "../src/rate_limit.js",
-   "../src/chat_id.js",
-   "@vercel/node",
-   "../src/env.js",
-   "../src/db.js",
-   "../src/admin_auth.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/baileys-backup.ts",
-  "lines": 333,
-  "kind": "api",
-  "exports": [
-   "iface BaileysBackupHandlerDeps",
-   "fn createBaileysBackupHandler"
-  ],
-  "imports": [
-   "@vercel/node",
-   "../src/admin_auth.js",
-   "../src/baileys_backup_web.js",
-   "../src/local_ai_vps.js",
-   "../src/rate_limit.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/cron/arsip.ts",
-  "lines": 67,
-  "kind": "api",
-  "exports": [
-   "fn handler"
-  ],
-  "imports": [
-   "crypto",
-   "@vercel/node",
-   "../../src/db.js",
-   "../../src/env.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/cron/backup.ts",
-  "lines": 103,
-  "kind": "api",
-  "exports": [
-   "fn handler"
-  ],
-  "imports": [
-   "crypto",
-   "@vercel/node",
-   "../../src/db.js",
-   "../../src/env.js",
-   "../../src/group_db.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/cron/reminders.ts",
-  "lines": 185,
-  "kind": "api",
-  "exports": [
-   "fn handler"
-  ],
-  "imports": [
-   "crypto",
-   "@vercel/node",
-   "../../src/env.js",
-   "../../src/telegram.js",
-   "../../src/remind.js",
-   "../../src/whatsapp_cloud.js",
-   "../../src/vps_monitor.js",
-   "../../src/baileys_backup_web.js",
-   "../../src/local_ai_vps.js",
-   "../../src/vps_keepalive.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/dataset.ts",
-  "lines": 582,
-  "kind": "api",
-  "exports": [
-   "iface DatasetPair",
-   "fn formatLocalComponents",
-   "fn handler"
-  ],
-  "imports": [
-   "@vercel/node",
-   "../src/db.js",
-   "../src/env.js",
-   "../src/chat_id.js",
-   "../src/group_db.js",
-   "../src/admin_auth.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/health.ts",
-  "lines": 116,
-  "kind": "api",
-  "exports": [
-   "fn handler"
-  ],
-  "imports": [
-   "@vercel/node",
-   "../src/db.js",
-   "../src/env.js",
-   "../src/wa_monitor.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/laporan.ts",
-  "lines": 408,
-  "kind": "api",
-  "exports": [
-   "const maxDuration",
-   "fn handler"
-  ],
-  "imports": [
-   "crypto",
-   "@vercel/node",
-   "../src/db.js",
-   "../src/env.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/stats.ts",
-  "lines": 1327,
-  "kind": "api",
-  "exports": [
-   "fn getModelCatalog",
-   "fn handler"
-  ],
-  "imports": [
-   "../src/neuron.js",
-   "../src/providers.js",
-   "@vercel/node",
-   "crypto",
-   "../src/env.js",
-   "../src/db.js",
-   "../src/group_db.js",
-   "../src/admin_auth.js",
-   "fs",
-   "url",
-   "path",
-   "../src/limits.js",
-   "../src/local_ai_vps.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/webhook.ts",
-  "lines": 72,
-  "kind": "api",
-  "exports": [
-   "const maxDuration",
-   "fn handler"
-  ],
-  "imports": [
-   "@vercel/node",
-   "crypto",
-   "../src/env.js",
-   "../src/telegram.js",
-   "../src/logger.js"
-  ],
-  "tests": []
- },
- {
-  "path": "api/whatsapp.ts",
-  "lines": 103,
-  "kind": "api",
-  "exports": [
-   "const maxDuration",
-   "const config",
-   "fn handler"
-  ],
-  "imports": [
-   "@vercel/node",
-   "../src/whatsapp_cloud.js",
-   "../src/logger.js"
-  ],
-  "tests": []
- },
- {
-  "path": "public/css/console.css",
-  "lines": 3654,
+  "path": "public/js/theme-init.js",
+  "lines": 12,
   "kind": "public",
   "exports": [],
   "imports": [],
   "tests": []
  },
  {
-  "path": "public/css/landing.css",
-  "lines": 1264,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/dashboard.html",
-  "lines": 821,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/index.html",
-  "lines": 196,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/baileys-backup.js",
-  "lines": 881,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/console-theme.js",
-  "lines": 51,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/dashboard-pre.js",
-  "lines": 25,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/dashboard.js",
-  "lines": 2542,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/doc-theme.js",
-  "lines": 10,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/glass-dropdown.js",
-  "lines": 215,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/home.js",
-  "lines": 108,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/i18n.js",
-  "lines": 521,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/laporan.js",
-  "lines": 166,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/lenis.min.js",
-  "lines": 2,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/local-ai-vps.js",
-  "lines": 843,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/smooth-scroll.js",
-  "lines": 88,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/status-wa.js",
-  "lines": 102,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/js/theme-pre.js",
-  "lines": 11,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/privacy.html",
-  "lines": 87,
-  "kind": "public",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "public/privacy/index.html",
-  "lines": 87,
-  "kind": "public",
+  "path": "rust/freeaibot-relay/src/lib.rs",
+  "lines": 541,
+  "kind": "rust",
   "exports": [],
   "imports": [],
   "tests": []
@@ -403,7 +65,7 @@
  },
  {
   "path": "scripts/gen-codebase-map.ts",
-  "lines": 250,
+  "lines": 260,
   "kind": "scripts",
   "exports": [],
   "imports": [
@@ -464,6 +126,17 @@
   "kind": "scripts",
   "exports": [],
   "imports": [],
+  "tests": []
+ },
+ {
+  "path": "scripts/sync-wasm.mjs",
+  "lines": 21,
+  "kind": "scripts",
+  "exports": [],
+  "imports": [
+   "node:fs",
+   "node:path"
+  ],
   "tests": []
  },
  {
@@ -923,6 +596,452 @@
   "tests": []
  },
  {
+  "path": "src/api-handlers/admin-otp.ts",
+  "lines": 362,
+  "kind": "src",
+  "exports": [
+   "fn handler"
+  ],
+  "imports": [
+   "../rate_limit.js",
+   "../chat_id.js",
+   "@vercel/node",
+   "../env.js",
+   "../db.js",
+   "../admin_auth.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/baileys-backup.ts",
+  "lines": 333,
+  "kind": "src",
+  "exports": [
+   "iface BaileysBackupHandlerDeps",
+   "fn createBaileysBackupHandler"
+  ],
+  "imports": [
+   "@vercel/node",
+   "../admin_auth.js",
+   "../baileys_backup_web.js",
+   "../local_ai_vps.js",
+   "../rate_limit.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/cron/arsip.ts",
+  "lines": 67,
+  "kind": "src",
+  "exports": [
+   "fn handler"
+  ],
+  "imports": [
+   "crypto",
+   "@vercel/node",
+   "../../db.js",
+   "../../env.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/cron/backup.ts",
+  "lines": 103,
+  "kind": "src",
+  "exports": [
+   "fn handler"
+  ],
+  "imports": [
+   "crypto",
+   "@vercel/node",
+   "../../db.js",
+   "../../env.js",
+   "../../group_db.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/cron/reminders.ts",
+  "lines": 185,
+  "kind": "src",
+  "exports": [
+   "fn handler"
+  ],
+  "imports": [
+   "crypto",
+   "@vercel/node",
+   "../../env.js",
+   "../../telegram.js",
+   "../../remind.js",
+   "../../whatsapp_cloud.js",
+   "../../vps_monitor.js",
+   "../../baileys_backup_web.js",
+   "../../local_ai_vps.js",
+   "../../vps_keepalive.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/dataset.ts",
+  "lines": 582,
+  "kind": "src",
+  "exports": [
+   "iface DatasetPair",
+   "fn formatLocalComponents",
+   "fn handler"
+  ],
+  "imports": [
+   "@vercel/node",
+   "../db.js",
+   "../env.js",
+   "../chat_id.js",
+   "../group_db.js",
+   "../admin_auth.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/health.ts",
+  "lines": 116,
+  "kind": "src",
+  "exports": [
+   "fn handler"
+  ],
+  "imports": [
+   "@vercel/node",
+   "../db.js",
+   "../env.js",
+   "../wa_monitor.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/laporan.ts",
+  "lines": 408,
+  "kind": "src",
+  "exports": [
+   "const maxDuration",
+   "fn handler"
+  ],
+  "imports": [
+   "crypto",
+   "@vercel/node",
+   "../db.js",
+   "../env.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/stats.ts",
+  "lines": 1327,
+  "kind": "src",
+  "exports": [
+   "fn getModelCatalog",
+   "fn handler"
+  ],
+  "imports": [
+   "../neuron.js",
+   "../providers.js",
+   "@vercel/node",
+   "crypto",
+   "../env.js",
+   "../db.js",
+   "../group_db.js",
+   "../admin_auth.js",
+   "fs",
+   "url",
+   "path",
+   "../limits.js",
+   "../local_ai_vps.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/webhook.ts",
+  "lines": 72,
+  "kind": "src",
+  "exports": [
+   "const maxDuration",
+   "fn handler"
+  ],
+  "imports": [
+   "@vercel/node",
+   "crypto",
+   "../env.js",
+   "../telegram.js",
+   "../logger.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/whatsapp.ts",
+  "lines": 103,
+  "kind": "src",
+  "exports": [
+   "const maxDuration",
+   "const config",
+   "fn handler"
+  ],
+  "imports": [
+   "@vercel/node",
+   "../whatsapp_cloud.js",
+   "../logger.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/admin-otp/route.ts",
+  "lines": 19,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET",
+   "fn POST",
+   "fn OPTIONS"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/admin-otp"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/baileys-backup/route.ts",
+  "lines": 15,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET",
+   "fn POST"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/baileys-backup"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/cron/arsip/route.ts",
+  "lines": 15,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET",
+   "fn POST"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/cron/arsip"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/cron/backup/route.ts",
+  "lines": 15,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET",
+   "fn POST"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/cron/backup"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/cron/reminders/route.ts",
+  "lines": 15,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET",
+   "fn POST"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/cron/reminders"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/dataset/route.ts",
+  "lines": 11,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/dataset"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/health/route.ts",
+  "lines": 11,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/health"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/laporan/route.ts",
+  "lines": 11,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn POST"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/laporan"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/stats/route.ts",
+  "lines": 11,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/stats"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/webhook/route.ts",
+  "lines": 11,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn POST"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/webhook"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/api/whatsapp/route.ts",
+  "lines": 15,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET",
+   "fn POST"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/whatsapp"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/dashboard/page.tsx",
+  "lines": 17,
+  "kind": "src",
+  "exports": [
+   "const metadata",
+   "fn DashboardPage"
+  ],
+  "imports": [
+   "next",
+   "@/components/dashboard/DashboardView"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/globals.css",
+  "lines": 230,
+  "kind": "src",
+  "exports": [],
+  "imports": [],
+  "tests": []
+ },
+ {
+  "path": "src/app/layout.tsx",
+  "lines": 64,
+  "kind": "src",
+  "exports": [
+   "const metadata",
+   "const viewport",
+   "fn RootLayout"
+  ],
+  "imports": [
+   "next",
+   "next/font/google",
+   "next/script",
+   "@/components/Providers",
+   "./globals.css"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/page.tsx",
+  "lines": 19,
+  "kind": "src",
+  "exports": [
+   "fn HomePage"
+  ],
+  "imports": [
+   "node:fs",
+   "node:path",
+   "@/components/landing/LandingView"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/app/privacy/page.tsx",
+  "lines": 145,
+  "kind": "src",
+  "exports": [
+   "fn PrivacyPage"
+  ],
+  "imports": [
+   "react",
+   "next/link",
+   "@/components/SiteHeader",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
   "path": "src/baileys_backup_web.ts",
   "lines": 1790,
   "kind": "src",
@@ -1066,6 +1185,239 @@
    "fn konteksBantuanUntukAi"
   ],
   "imports": [],
+  "tests": []
+ },
+ {
+  "path": "src/components/dashboard/AuthGateModal.tsx",
+  "lines": 522,
+  "kind": "src",
+  "exports": [
+   "fn AuthGateModal"
+  ],
+  "imports": [
+   "react",
+   "next/link",
+   "@/components/icons/SwitchboardIcons",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/dashboard/DashboardView.tsx",
+  "lines": 583,
+  "kind": "src",
+  "exports": [
+   "fn DashboardView"
+  ],
+  "imports": [
+   "react",
+   "next/link",
+   "@/components/icons/SwitchboardIcons",
+   "@/components/dashboard/AuthGateModal",
+   "@/components/dashboard/DatasetExplorerPanel",
+   "@/components/dashboard/ModelMatrixPanel",
+   "@/components/dashboard/PoolsAndUpstreamPanel",
+   "@/components/dashboard/VpsControlDeck",
+   "@/lib/i18n",
+   "@/lib/theme",
+   "@/types/dashboard"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/dashboard/DatasetExplorerPanel.tsx",
+  "lines": 611,
+  "kind": "src",
+  "exports": [
+   "fn DatasetExplorerPanel"
+  ],
+  "imports": [
+   "react",
+   "@/components/icons/SwitchboardIcons",
+   "@/lib/i18n",
+   "@/lib/wasm-relay",
+   "@/types/dashboard"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/dashboard/ModelMatrixPanel.tsx",
+  "lines": 227,
+  "kind": "src",
+  "exports": [
+   "fn ModelMatrixPanel"
+  ],
+  "imports": [
+   "react",
+   "@/types/dashboard",
+   "@/components/landing/RelaySimulator",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/dashboard/PoolsAndUpstreamPanel.tsx",
+  "lines": 401,
+  "kind": "src",
+  "exports": [
+   "fn formatExactTokens",
+   "fn PoolsAndUpstreamPanel"
+  ],
+  "imports": [
+   "react",
+   "@/components/icons/SwitchboardIcons",
+   "@/types/dashboard",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/dashboard/VpsControlDeck.tsx",
+  "lines": 660,
+  "kind": "src",
+  "exports": [
+   "fn VpsControlDeck"
+  ],
+  "imports": [
+   "react",
+   "motion/react",
+   "@/types/dashboard",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/icons/SwitchboardIcons.tsx",
+  "lines": 100,
+  "kind": "src",
+  "exports": [
+   "fn RelayMark",
+   "fn WhatsAppCarrierIcon",
+   "fn TelegramCarrierIcon",
+   "fn ThemeSunIcon",
+   "fn ThemeMoonIcon",
+   "fn GlobeLangIcon",
+   "fn ShieldGateIcon",
+   "fn RefreshSpinIcon",
+   "fn AnimatedCheckIcon",
+   "fn ChevronFlipIcon"
+  ],
+  "imports": [
+   "react"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/landing/CapabilityShowcase.tsx",
+  "lines": 209,
+  "kind": "src",
+  "exports": [
+   "fn CapabilityShowcase"
+  ],
+  "imports": [
+   "react",
+   "motion/react",
+   "@/components/icons/SwitchboardIcons",
+   "@/lib/bot-catalog",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/landing/ChatPreview.tsx",
+  "lines": 169,
+  "kind": "src",
+  "exports": [
+   "fn ChatPreview"
+  ],
+  "imports": [
+   "react",
+   "motion/react",
+   "@/components/icons/SwitchboardIcons",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/landing/LandingView.tsx",
+  "lines": 190,
+  "kind": "src",
+  "exports": [
+   "fn LandingView"
+  ],
+  "imports": [
+   "react",
+   "next/link",
+   "lenis",
+   "motion/react",
+   "@/components/SiteHeader",
+   "@/components/icons/SwitchboardIcons",
+   "@/components/landing/ChatPreview",
+   "@/components/landing/CapabilityShowcase",
+   "@/components/landing/ReportSection",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/landing/RelaySimulator.tsx",
+  "lines": 242,
+  "kind": "src",
+  "exports": [
+   "fn RelaySimulator"
+  ],
+  "imports": [
+   "react",
+   "motion/react",
+   "@/lib/wasm-relay",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/landing/ReportSection.tsx",
+  "lines": 308,
+  "kind": "src",
+  "exports": [
+   "fn ReportSection"
+  ],
+  "imports": [
+   "react",
+   "@/components/icons/SwitchboardIcons",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/Providers.tsx",
+  "lines": 17,
+  "kind": "src",
+  "exports": [
+   "fn Providers"
+  ],
+  "imports": [
+   "react",
+   "motion/react",
+   "@/lib/theme",
+   "@/lib/i18n"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/SiteHeader.tsx",
+  "lines": 105,
+  "kind": "src",
+  "exports": [
+   "iface HealthBannerState",
+   "fn SiteHeader"
+  ],
+  "imports": [
+   "react",
+   "next/link",
+   "@/components/icons/SwitchboardIcons",
+   "@/lib/theme",
+   "@/lib/i18n"
+  ],
   "tests": []
  },
  {
@@ -1338,6 +1690,82 @@
   "imports": [
    "./db.js"
   ],
+  "tests": []
+ },
+ {
+  "path": "src/lib/bot-catalog.ts",
+  "lines": 163,
+  "kind": "src",
+  "exports": [
+   "iface CuratedStickerItem",
+   "iface CommandShowcaseItem",
+   "iface MultimodalTrack",
+   "const CURATED_STICKERS",
+   "const COMMAND_SHOWCASE",
+   "const MULTIMODAL_TRACKS"
+  ],
+  "imports": [],
+  "tests": []
+ },
+ {
+  "path": "src/lib/i18n.tsx",
+  "lines": 392,
+  "kind": "src",
+  "exports": [
+   "type Lang",
+   "const DICTIONARY",
+   "fn I18nProvider",
+   "fn useI18n"
+  ],
+  "imports": [
+   "react"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/lib/theme.tsx",
+  "lines": 75,
+  "kind": "src",
+  "exports": [
+   "type ThemeMode",
+   "fn ThemeProvider",
+   "fn useTheme"
+  ],
+  "imports": [
+   "react"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/lib/vercel-bridge.ts",
+  "lines": 156,
+  "kind": "src",
+  "exports": [
+   "type LegacyVercelHandler",
+   "iface BridgeOptions",
+   "fn bridgeVercelHandler"
+  ],
+  "imports": [
+   "@vercel/node",
+   "next/server"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/lib/wasm-relay.ts",
+  "lines": 430,
+  "kind": "src",
+  "exports": [
+   "type RelayScenarioId",
+   "iface RelayHop",
+   "iface RelaySimulationResult",
+   "iface DatasetWasmInput",
+   "iface DatasetFilterSummary",
+   "fn simulateRelay",
+   "fn filterAndScoreDatasetWasm",
+   "fn exportDatasetCsvWasm"
+  ],
+  "imports": [],
   "tests": []
  },
  {
@@ -1956,6 +2384,24 @@
   "tests": []
  },
  {
+  "path": "src/types/dashboard.ts",
+  "lines": 218,
+  "kind": "src",
+  "exports": [
+   "iface AuthStateResponse",
+   "iface KeyDetailItem",
+   "iface ProviderPoolItem",
+   "iface ModelCatalogItem",
+   "iface StatsResponse",
+   "iface VpsKeepaliveView",
+   "iface VpsEventItem",
+   "iface VpsSnapshotView",
+   "iface DatasetPairItem"
+  ],
+  "imports": [],
+  "tests": []
+ },
+ {
   "path": "src/types/pdf-parse.d.ts",
   "lines": 20,
   "kind": "src",
@@ -2530,7 +2976,7 @@
  },
  {
   "path": "tests/baileys-backup-web.test.mjs",
-  "lines": 567,
+  "lines": 568,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -2919,7 +3365,7 @@
  },
  {
   "path": "tests/i18n-kunci-lengkap.test.mjs",
-  "lines": 91,
+  "lines": 83,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -2930,35 +3376,27 @@
    "node:url"
   ],
   "tests": [
-   "i18n: kamus EN tidak kosong",
-   "i18n: SETIAP kunci yang dipakai ADA di kamus EN",
-   "i18n: kunci dinamis dash.* & dyn.* tersedia",
-   "i18n: helper t() mengembalikan fallback, bukan kunci mentah"
+   "i18n: kamus EN dan ID lengkap dan simetris",
+   "i18n: SETIAP kunci t(...) di src/components & src/app ADA di kamus EN & ID",
+   "i18n: kunci dinamis dash.* tersedia lengkap",
+   "i18n: helper t() mengembalikan fallback, bukan kunci mentah bila fallback disediakan"
   ]
  },
  {
   "path": "tests/i18n-lengkap.test.mjs",
-  "lines": 91,
+  "lines": 57,
   "kind": "tests",
   "exports": [],
   "imports": [
    "node:test",
    "node:assert/strict",
-   "node:fs",
-   "node:child_process",
-   "node:url"
+   "node:fs"
   ],
   "tests": [
-   "i18n.js: sintaks valid (koma lengkap)",
-   "i18n.js: dashboard.js juga sintaks valid",
-   "landing: SEMUA data-i18n ada di kamus EN",
-   "dashboard: SEMUA data-i18n ada di kamus EN",
-   "form laporan: 9 kunci lapor.* ada di kamus",
-   "dashboard: minimal 100 elemen ditandai data-i18n",
-   "i18n.js: <option> ditangani eksplisit",
-   "i18n.js: helper t() tersedia untuk teks dinamis",
-   "HTML: tidak ada sisipan rusak \"> data-i18n=\"",
-   "HTML: tag <select> seimbang"
+   "i18n.tsx: mengekspor DICTIONARY, I18nProvider, dan useI18n",
+   "landing & report: semua kunci lapor.* tersedia di DICTIONARY",
+   "dashboard & landing: menggunakan useI18n untuk terjemahan dinamis ID/EN",
+   "DatasetExplorer & AuthGate: elemen <select> & JSX seimbang"
   ]
  },
  {
@@ -2996,7 +3434,7 @@
  },
  {
   "path": "tests/isolasi-laporan.test.mjs",
-  "lines": 85,
+  "lines": 90,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -3009,9 +3447,9 @@
    "ISOLASI: tidak ada kode di src/ yang membaca tabel laporan",
    "ISOLASI: getContext hanya membaca messages, summaries, corrections",
    "ISOLASI: ada peringatan eksplisit di memory.ts",
-   "ANALISIS: api/laporan.ts menganalisis keluhan lewat AI",
+   "ANALISIS: src/api-handlers/laporan.ts menganalisis keluhan lewat AI",
    "ANALISIS: analisis TIDAK ditulis ke memori (messages/corrections)",
-   "ISOLASI: jaminan tertulis di api/laporan.ts"
+   "ISOLASI: jaminan tertulis di src/api-handlers/laporan.ts"
   ]
  },
  {
@@ -3037,7 +3475,7 @@
  },
  {
   "path": "tests/katalog-model-sinkron.test.mjs",
-  "lines": 81,
+  "lines": 86,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -3046,7 +3484,7 @@
    "node:fs",
    "node:vm",
    "../src/env.ts",
-   "../api/stats.ts"
+   "../src/api-handlers/stats.ts"
   ],
   "tests": [
    "katalog API mencakup semua model runtime tepat sekali per provider",
@@ -3204,7 +3642,7 @@
  },
  {
   "path": "tests/local-ai-vps.test.mjs",
-  "lines": 249,
+  "lines": 246,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -3213,13 +3651,13 @@
    "node:fs",
    "../src/local_ai_vps.ts",
    "../src/vps_keepalive.ts",
-   "../api/baileys-backup.ts"
+   "../src/api-handlers/baileys-backup.ts"
   ],
   "tests": [
    "setLocalAiPrimaryMode mengubah prioritas live antara primary (ON) dan fallback (OFF)",
    "endpoint /api/baileys-backup target=ai mendukung GET snapshot, set_primary, set_mode, set_keepalive, keepalive, resume, dan fail-closed 401",
    "cron VPS 2 melakukan auto-resume saat paused dan autoResumeEnabled=true",
-   "UI dashboard memuat panel VPS 2, tombol ON/OFF Model Utama, dan wiring script",
+   "UI dashboard memuat panel VPS 2, tombol ON/OFF Model Utama, dan wiring kontrol",
    "kontrak skema DB: src/local_ai_vps.ts memakai kolom content (JSON string) pada whatsapp_sessions, bukan kolom data"
   ]
  },
@@ -3283,7 +3721,7 @@
  },
  {
   "path": "tests/monitoring-valid.test.mjs",
-  "lines": 186,
+  "lines": 149,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -3303,9 +3741,7 @@
    "sinkron: neuronUsed harus = cap saat kuota habis",
    "stabilitas: PROBE TIDAK BOLEH MEMBLOKIR render",
    "stabilitas: probe PARALEL dengan timeout pendek",
-   "render: variabel TIDAK boleh dipakai di luar blok tempat didefinisikan",
-   "render: referensi tokenPct tidak bocor dari scope blok",
-   "sinkron: TABEL BAWAH juga pakai metrik binding (bukan request saja)",
+   "render: metrik binding & progressbar PoolsAndUpstreamPanel bebas scope leak tokenPct",
    "monitoring: batas tidak diketahui bukan tak terbatas, token Groq dari API",
    "monitoring: pool aktif tanpa menghapus klasifikasi historis"
   ]
@@ -3330,6 +3766,24 @@
    "sisaBalasan: kuota penuh -> puluhan balasan",
    "sisaBalasan: kuota nol -> 0",
    "hitungNeuron: output lebih mahal dari input"
+  ]
+ },
+ {
+  "path": "tests/nextjs-wasm-ui.test.ts",
+  "lines": 168,
+  "kind": "tests",
+  "exports": [],
+  "imports": [
+   "node:test",
+   "node:assert/strict",
+   "node:fs",
+   "node:path",
+   "../src/lib/wasm-relay.ts"
+  ],
+  "tests": [
+   "Rust WASM binary valid & mengeksekusi simulasi, filter, dan CSV aman formula injection",
+   "wasm-relay TS client fallback bekerja mulus di Node tanpa window",
+   "Next.js App Router memiliki 11 API route nodejs yang terisolasi di bawah batas 12 Vercel Hobby"
   ]
  },
  {
@@ -4397,7 +4851,7 @@
  },
  {
   "path": "tests/web-sync-and-perf.test.mjs",
-  "lines": 116,
+  "lines": 56,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -4406,12 +4860,11 @@
    "node:fs"
   ],
   "tests": [
-   "api/stats.ts: allTimeAssistantMsgs mengambil created_at & inisialisasi dreamprompting",
-   "api/dataset.ts & dashboard.js: mendukung prefix wa_baileys_ dan pemisahan Grup vs Privat",
-   "dashboard.js: bindingPct tersedia di cabang xkiro, _datasetTick di dalam interval, refreshDashboardI18n diekspos",
-   "i18n & dropdown: label dropdown disinkronkan saat bahasa diubah",
-   "public/privacy/index.html: bebas inline script sesuai CSP",
-   "performa scroll & animasi: single-pass blur ringan, tanpa zero-delta lockup, & reveal aman tanpa kotak kosong"
+   "stats handler: allTimeAssistantMsgs mengambil created_at & inisialisasi dreamprompting",
+   "dataset handler & DatasetExplorerPanel: mendukung prefix wa_baileys_ dan pemisahan Grup vs Privat",
+   "DashboardView & VpsControlDeck: auto-refresh & auto-ping pause saat document.hidden",
+   "privacy page: komponen React murni bebas inline script",
+   "performa scroll & animasi: Lenis lerp 0.13, overflow-x: clip, & token warna switchboard lengkap"
   ]
  },
  {
