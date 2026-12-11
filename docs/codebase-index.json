@@ -140,30 +140,6 @@
   "tests": []
  },
  {
-  "path": "scripts/uji_jev.mjs",
-  "lines": 177,
-  "kind": "scripts",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "scripts/uji_jev2.mjs",
-  "lines": 105,
-  "kind": "scripts",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
-  "path": "scripts/uji_model_cloudflare.py",
-  "lines": 164,
-  "kind": "scripts",
-  "exports": [],
-  "imports": [],
-  "tests": []
- },
- {
   "path": "scripts/verify_scrub.py",
   "lines": 144,
   "kind": "scripts",
@@ -683,7 +659,7 @@
  },
  {
   "path": "src/api-handlers/dataset.ts",
-  "lines": 582,
+  "lines": 589,
   "kind": "src",
   "exports": [
    "iface DatasetPair",
@@ -1203,7 +1179,7 @@
  },
  {
   "path": "src/components/dashboard/AuthGateModal.tsx",
-  "lines": 684,
+  "lines": 681,
   "kind": "src",
   "exports": [
    "fn AuthGateModal"
@@ -1220,7 +1196,7 @@
  },
  {
   "path": "src/components/dashboard/DashboardView.tsx",
-  "lines": 804,
+  "lines": 808,
   "kind": "src",
   "exports": [
    "fn DashboardView"
@@ -1245,7 +1221,7 @@
  },
  {
   "path": "src/components/dashboard/DatasetExplorerPanel.tsx",
-  "lines": 690,
+  "lines": 717,
   "kind": "src",
   "exports": [
    "fn DatasetExplorerPanel"
@@ -1314,7 +1290,7 @@
  },
  {
   "path": "src/components/icons/SwitchboardIcons.tsx",
-  "lines": 100,
+  "lines": 112,
   "kind": "src",
   "exports": [
    "fn RelayMark",
@@ -1326,7 +1302,8 @@
    "fn ShieldGateIcon",
    "fn RefreshSpinIcon",
    "fn AnimatedCheckIcon",
-   "fn ChevronFlipIcon"
+   "fn ChevronFlipIcon",
+   "fn GitHubMarkIcon"
   ],
   "imports": [
    "react"
@@ -1368,7 +1345,7 @@
  },
  {
   "path": "src/components/landing/LandingView.tsx",
-  "lines": 247,
+  "lines": 261,
   "kind": "src",
   "exports": [
    "fn LandingView"
@@ -1456,7 +1433,7 @@
  },
  {
   "path": "src/components/SiteHeader.tsx",
-  "lines": 133,
+  "lines": 161,
   "kind": "src",
   "exports": [
    "iface HealthBannerState",
@@ -1465,6 +1442,7 @@
   "imports": [
    "react",
    "next/link",
+   "next/navigation",
    "motion/react",
    "@/components/icons/SwitchboardIcons",
    "@/components/motion/MotionPrimitives",
@@ -1806,7 +1784,7 @@
  },
  {
   "path": "src/lib/wasm-relay.ts",
-  "lines": 430,
+  "lines": 444,
   "kind": "src",
   "exports": [
    "type RelayScenarioId",

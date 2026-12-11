@@ -12,7 +12,6 @@ import {
   MagneticWrap,
   SPRING_BOUNCY,
   SPRING_TACTILE,
-  TiltStage,
 } from '@/components/motion/MotionPrimitives';
 import { useI18n } from '@/lib/i18n';
 
@@ -292,24 +291,23 @@ export function AuthGateModal({ externalNotice, onAuthenticated }: AuthGateModal
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg)] px-4 py-8"
+      transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+      className="flex min-h-dvh w-full items-center justify-center bg-[var(--bg)] px-4 py-8"
     >
-      <TiltStage maxTilt={3} className="w-full max-w-[440px]">
-        <motion.div
-          data-ui="auth-gate-card"
-          initial={{ opacity: 0, y: 32, scale: 0.94 }}
-          animate={
-            unlocked
-              ? { opacity: 1, y: -6, scale: 1.02 }
-              : { opacity: 1, y: 0, scale: 1 }
-          }
-          exit={{ opacity: 0, y: -26, scale: 1.04 }}
-          transition={SPRING_TACTILE}
-          className={`t-shake w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-7 ${
-            shaking ? 'is-shaking' : ''
-          }`}
-        >
+      <motion.div
+        data-ui="auth-gate-card"
+        initial={{ opacity: 0, y: 18, scale: 0.98 }}
+        animate={
+          unlocked
+            ? { opacity: 1, y: -4, scale: 1.01 }
+            : { opacity: 1, y: 0, scale: 1 }
+        }
+        exit={{ opacity: 0, y: -16, scale: 1.02 }}
+        transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+        className={`t-shake w-full max-w-[440px] rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-7 ${
+          shaking ? 'is-shaking' : ''
+        }`}
+      >
           <div className="flex items-center justify-between">
             {view === 'pin' ? (
               <Link
@@ -676,8 +674,7 @@ export function AuthGateModal({ externalNotice, onAuthenticated }: AuthGateModal
               </motion.div>
             )}
           </AnimatePresence>
-        </motion.div>
-      </TiltStage>
+      </motion.div>
     </motion.div>
   );
 }

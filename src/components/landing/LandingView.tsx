@@ -6,6 +6,7 @@ import Lenis from 'lenis';
 import { motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { SiteHeader, type HealthBannerState } from '@/components/SiteHeader';
 import {
+  GitHubMarkIcon,
   TelegramCarrierIcon,
   WhatsAppCarrierIcon,
 } from '@/components/icons/SwitchboardIcons';
@@ -25,6 +26,7 @@ const WA_PRIMARY_URL = 'https://wa.me/6283874640066';
 const WA_BACKUP_FALLBACK = 'https://wa.me/6287789587654';
 const SAFE_WA_RE = /^https:\/\/wa\.me\/\d{8,16}$/;
 const TELEGRAM_URL = 'https://t.me/chatkita_bot';
+const GITHUB_REPO_URL = 'https://github.com/Raflyf/chat-bot';
 
 export function LandingView({ appVersion }: { appVersion: string }) {
   const { lang, t } = useI18n();
@@ -175,6 +177,18 @@ export function LandingView({ appVersion }: { appVersion: string }) {
                   >
                     <TelegramCarrierIcon className="h-5 w-5 shrink-0" />
                     <span>{t('hero.cta.tele')}</span>
+                  </a>
+                </MagneticWrap>
+
+                <MagneticWrap strength={7}>
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--surface)] px-4 py-3 text-sm font-bold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-sunken)]"
+                  >
+                    <GitHubMarkIcon className="h-4 w-4 shrink-0" />
+                    <span>{lang === 'en' ? 'Source on GitHub' : 'Repo GitHub'}</span>
                   </a>
                 </MagneticWrap>
               </motion.div>

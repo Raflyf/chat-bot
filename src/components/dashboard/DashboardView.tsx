@@ -43,7 +43,7 @@ export function DashboardView() {
   const { lang, toggleLang, t } = useI18n();
   const isEn = lang === 'en';
 
-  const [checkingSession, setCheckingSession] = useState(true);
+  const [sessionState, setSessionState] = useState<'boot' | 'verifying' | 'locked' | 'authed'>('boot');
   const [token, setToken] = useState<string | null>(null);
   const [expiresAtMs, setExpiresAtMs] = useState<number>(0);
   const [authNotice, setAuthNotice] = useState<string>('');
@@ -67,6 +67,7 @@ export function DashboardView() {
     setToken(null);
     setExpiresAtMs(0);
     setStats(null);
+    setSessionState('locked');
     setAuthNotice(notice);
   }, []);
 
@@ -112,6 +113,7 @@ export function DashboardView() {
           clearSession();
           return;
         }
+        setSessionState('verifying');
         const res = await fetch('/api/admin-otp?action=verify_session', {
           headers: { 'x-admin-token': savedToken },
           cache: 'no-store',
@@ -123,13 +125,12 @@ export function DashboardView() {
           const nextExp = Number(data.expires_at || savedExp || Date.now() + 900_000);
           setExpiresAtMs(nextExp);
           sessionStorage.setItem(EXP_STORAGE_KEY, String(nextExp));
+          setSessionState('authed');
         } else {
           clearSession();
         }
       } catch {
         if (active) clearSession();
-      } finally {
-        if (active) setCheckingSession(false);
       }
     };
     void verify();
@@ -146,6 +147,7 @@ export function DashboardView() {
     setToken(newToken);
     setExpiresAtMs(expMs);
     setAuthNotice('');
+    setSessionState('authed');
     setRefreshSignal((s) => s + 1);
   }, []);
 
@@ -292,13 +294,15 @@ export function DashboardView() {
 
   return (
     <AnimatePresence mode="wait">
-      {checkingSession ? (
+      {sessionState === 'boot' ? (
+        <div key="console-boot" className="min-h-dvh bg-[var(--bg)]" />
+      ) : sessionState === 'verifying' ? (
         <motion.div
           key="console-checking"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 0.96 }}
-          transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
           className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4"
         >
           <div className="flex items-center gap-3 rounded-xl bg-[var(--surface)] px-5 py-4 text-sm font-semibold text-[var(--ink)]">

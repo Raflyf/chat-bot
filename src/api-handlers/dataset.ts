@@ -371,17 +371,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       }
     }
 
-    for (let i = 0; i < rawList.length; i++) {
-      const userMsg: any = rawList[i];
-      if (userMsg.role === 'user') {
-        const j = pasangan.get(i);
-        const botMsg: any = j !== undefined ? rawList[j] : null;
+    const pairedBotIndices = new Set<number>(pasangan.values());
 
-        const prompt = userMsg.content || '';
-        const reply = botMsg ? (botMsg.content || '') : '';
+    for (let i = 0; i < rawList.length; i++) {
+      const rowMsg: any = rawList[i];
+      const isUserTurn = rowMsg.role === 'user';
+      const isStandaloneBot = rowMsg.role === 'assistant' && !pairedBotIndices.has(i);
+      if (isUserTurn || isStandaloneBot) {
+        const userMsg: any = isUserTurn ? rowMsg : null;
+        const j = isUserTurn ? pasangan.get(i) : undefined;
+        const botMsg: any = isUserTurn ? (j !== undefined ? rawList[j] : null) : rowMsg;
+
         const rawVia = botMsg?.via || '-';
-        const pForm = userMsg.platform || 'whatsapp';
-        const rowIsGroup = Boolean(userMsg.__fromGroupTable) || isGroupChatKey(userMsg.chat_id);
+        const prompt = isUserTurn
+          ? (userMsg.content || '')
+          : (rawVia === 'reminder' ? '[Pengingat Terjadwal]' : '[Pesan Otomatis Bot]');
+        const reply = botMsg ? (botMsg.content || '') : '';
+        const pForm = rowMsg.platform || 'whatsapp';
+        const rowIsGroup = Boolean(rowMsg.__fromGroupTable) || isGroupChatKey(rowMsg.chat_id);
 
         // Terapkan filter model/via
         if (modelFilter && modelFilter !== 'all' && !rawVia.toLowerCase().includes(modelFilter)) {
@@ -396,7 +403,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
           const matchUser = prompt.toLowerCase().includes(search);
           const matchBot = reply.toLowerCase().includes(search);
           const matchVia = rawVia.toLowerCase().includes(search);
-          const chatIdRaw = String(userMsg.chat_id || '').toLowerCase();
+          const chatIdRaw = String(rowMsg.chat_id || '').toLowerCase();
           const matchChat =
             chatIdRaw.includes(search) ||
             (searchDigits.length >= 4 && chatIdRaw.replace(/^(wa_baileys_group_|wa_baileys_|wa_)/, '').includes(searchDigits));
@@ -435,19 +442,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
           // Hitung representasi panjang payload nyata sistem (system prompt ~18K karakter)
           promptTokens = Math.max(1, Math.ceil(prompt.length / 3.8));
           completionTokens = reply ? Math.max(1, Math.ceil(reply.length / 3.8)) : 0;
-          contextTokens = 2400 + promptTokens;
+          contextTokens = isStandaloneBot ? 0 : 2400 + promptTokens;
           totalTokens = contextTokens + completionTokens;
           isRealUsage = false;
         }
 
-        const tsRaw = botMsg?.created_at || userMsg.created_at;
+        const tsRaw = botMsg?.created_at || rowMsg.created_at;
         const timeInfo = formatLocalComponents(tsRaw, tzParam);
 
         pairs.push({
-          id: userMsg.__fromGroupTable ? -Math.abs(Number(userMsg.id || 0)) : userMsg.id,
+          id: rowMsg.__fromGroupTable ? -Math.abs(Number(rowMsg.id || 0)) : rowMsg.id,
           platform: pForm,
-          chatIdMasked: maskChatId(userMsg.chat_id),
-          chatId: String(userMsg.chat_id || ''),
+          chatIdMasked: maskChatId(rowMsg.chat_id),
+          chatId: String(rowMsg.chat_id || ''),
           isGroup: rowIsGroup,
           chatScope: rowIsGroup ? 'group' : 'private',
           userPrompt: prompt,

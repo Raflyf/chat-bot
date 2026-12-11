@@ -7,7 +7,6 @@ import {
   RefreshSpinIcon,
 } from '@/components/icons/SwitchboardIcons';
 import {
-  EASE_OUT_EXPO,
   ScrollReveal,
   SPRING_BOUNCY,
   SPRING_TACTILE,
@@ -73,6 +72,7 @@ export function DatasetExplorerPanel({
   const [pairs, setPairs] = useState<DatasetPairItem[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [wasmSummary, setWasmSummary] = useState<DatasetFilterSummary | null>(null);
   const [selectedPair, setSelectedPair] = useState<DatasetPairItem | null>(null);
@@ -80,6 +80,9 @@ export function DatasetExplorerPanel({
   const [downloadingType, setDownloadingType] = useState<'csv' | 'jsonl' | null>(null);
 
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const hasLoadedRef = useRef<boolean>(false);
+  const lastFilterKeyRef = useRef<string>('');
+  const lastDigestRef = useRef<string>('');
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -88,49 +91,78 @@ export function DatasetExplorerPanel({
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const fetchDataset = useCallback(async () => {
-    if (!token) return;
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      const qs = buildDatasetQuery({
-        format: 'json',
-        q: debouncedQuery,
-        range,
-        platform,
-        scope,
-        model: modelFilter,
-        limit: 300,
-      });
-      const res = await fetch(`/api/dataset?${qs}`, {
-        headers: { 'x-admin-token': token },
-        cache: 'no-store',
-      });
-      if (res.status === 401 || res.status === 403) {
-        onAuthLost();
-        return;
+  const fetchDataset = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (!token) return;
+      const filterKey = `${debouncedQuery}|${range}|${platform}|${scope}|${modelFilter}`;
+      const isSameFilter = lastFilterKeyRef.current === filterKey;
+      const runSilent = Boolean(opts?.silent) || (hasLoadedRef.current && isSameFilter);
+
+      if (runSilent) {
+        setIsRefreshing(true);
+      } else if (!hasLoadedRef.current) {
+        setLoading(true);
+      } else {
+        setIsRefreshing(true);
       }
-      const data = await res.json();
-      if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || `HTTP ${res.status}`);
+      setErrorMsg('');
+
+      try {
+        const qs = buildDatasetQuery({
+          format: 'json',
+          q: debouncedQuery,
+          range,
+          platform,
+          scope,
+          model: modelFilter,
+          limit: 300,
+        });
+        const res = await fetch(`/api/dataset?${qs}`, {
+          headers: { 'x-admin-token': token },
+          cache: 'no-store',
+        });
+        if (res.status === 401 || res.status === 403) {
+          onAuthLost();
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || !data?.ok) {
+          throw new Error(data?.error || `HTTP ${res.status}`);
+        }
+        const nextPairs: DatasetPairItem[] = Array.isArray(data.pairs) ? data.pairs : [];
+        const nextTotal = Number(data.totalCount || 0);
+        const digest = `${filterKey}#${nextTotal}#${nextPairs
+          .slice(0, 60)
+          .map((p) => `${p.id}:${p.totalTokens}:${p.botReply?.length || 0}`)
+          .join(',')}`;
+
+        lastFilterKeyRef.current = filterKey;
+        hasLoadedRef.current = true;
+        if (digest !== lastDigestRef.current) {
+          lastDigestRef.current = digest;
+          setPairs(nextPairs);
+          setTotalCount(nextTotal);
+        }
+      } catch (err) {
+        if (!runSilent) {
+          setErrorMsg(
+            err instanceof Error
+              ? err.message
+              : isEn
+                ? 'Failed to fetch conversation dataset.'
+                : 'Gagal memuat dataset percakapan.',
+          );
+        }
+      } finally {
+        setLoading(false);
+        setIsRefreshing(false);
       }
-      setPairs(Array.isArray(data.pairs) ? data.pairs : []);
-      setTotalCount(Number(data.totalCount || 0));
-    } catch (err) {
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : isEn
-            ? 'Failed to fetch conversation dataset.'
-            : 'Gagal memuat dataset percakapan.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [debouncedQuery, isEn, modelFilter, onAuthLost, platform, range, scope, token]);
+    },
+    [debouncedQuery, isEn, modelFilter, onAuthLost, platform, range, scope, token],
+  );
 
   useEffect(() => {
-    void fetchDataset();
+    void fetchDataset({ silent: hasLoadedRef.current });
   }, [fetchDataset, refreshSignal]);
 
   useEffect(() => {
@@ -403,11 +435,11 @@ export function DatasetExplorerPanel({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => void fetchDataset()}
-              disabled={loading}
+              onClick={() => void fetchDataset({ silent: true })}
+              disabled={loading || isRefreshing}
               className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-[var(--bg)] px-2.5 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface)] disabled:opacity-50"
             >
-              <RefreshSpinIcon className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshSpinIcon className={`h-3.5 w-3.5 ${loading || isRefreshing ? 'animate-spin' : ''}`} />
               <span>{isEn ? 'Reload' : 'Muat ulang'}</span>
             </motion.button>
           </div>
@@ -449,15 +481,10 @@ export function DatasetExplorerPanel({
             </div>
           ) : (
             <ul className="mt-4 space-y-2.5">
-              {displayedPairs.map((pair, idx) => {
+              {displayedPairs.map((pair) => {
                 const isWa = pair.platform === 'whatsapp';
                 return (
-                  <motion.li
-                    key={pair.id}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, delay: Math.min(idx, 10) * 0.025, ease: EASE_OUT_EXPO }}
-                  >
+                  <li key={pair.id}>
                     <motion.button
                       type="button"
                       whileHover={{ x: 4 }}
@@ -517,7 +544,7 @@ export function DatasetExplorerPanel({
                         </div>
                       </div>
                     </motion.button>
-                  </motion.li>
+                  </li>
                 );
               })}
             </ul>

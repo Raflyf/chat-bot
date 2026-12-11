@@ -280,7 +280,21 @@ export async function filterAndScoreDatasetWasm(
   const t0 = performance.now();
   const wasm = await loadRelayWasm();
 
-  if (wasm && textEncoder && records.length > 0) {
+  if (records.length === 0) {
+    return {
+      count: 0,
+      totalTokens: 0,
+      avgTokens: 0,
+      waCount: 0,
+      tgCount: 0,
+      groupCount: 0,
+      matchedIds: [],
+      engine: wasm ? 'rust-wasm' : 'ts-fallback',
+      computeMicros: Math.max(1, Math.round((performance.now() - t0) * 1000)),
+    };
+  }
+
+  if (wasm && textEncoder) {
     const packed = records
       .map((r) =>
         [

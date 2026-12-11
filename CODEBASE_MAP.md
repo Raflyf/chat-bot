@@ -18,11 +18,11 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | --- | --- | --- |
 | public | 1 | 12 |
 | rust | 1 | 541 |
-| scripts | 19 | 3378 |
+| scripts | 16 | 2932 |
 | sql | 28 | 2958 |
-| src | 102 | 52683 |
+| src | 102 | 52786 |
 | tests | 104 | 11440 |
-| **total** | **255** | **71012** |
+| **total** | **252** | **70669** |
 
 ## Titik masuk
 
@@ -90,22 +90,22 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/games/engine.ts` | 1275 | MESIN GAME — logika utama semua permainan. Alur: `mulaiGame()` -> state awal -> tiap pesan user lewat `prosesGame()` -> state baru + teks balasan. State disimpan di DB (tabel game_ | iface HasilGame, fn unoMulai, fn unoLangkah, fn capsaMulai, fn capsaKombinasiTerbaik |
 | `src/remind.ts` | 1217 | - | iface ReminderItem, iface HasilSimpanReminder, fn saveReminderToDb, fn simpanReminderCerdas, const BAILEYS_REMINDER_MARKER |
 | `src/local_ai_vps.ts` | 1046 | LOCAL AI VPS (VPS 2) CONTROL & LIVE ROUTING SERVICE Mengelola VPS InstaBox kedua khusus model AI lokal (`llama-server` / Ternary-Bonsai-2): - Status VPS live (GET /v1/machines/{id} | const LOCAL_AI_VPS_STATE_FILENAME, const LOCAL_AI_KEEPALIVE_FILENAME, const LOCAL_AI_KEEPALIVE_LEASE_ID, iface LocalAiVpsCloudState, iface LocalAiVpsView |
-| `src/components/dashboard/DashboardView.tsx` | 804 | - | fn DashboardView |
+| `src/components/dashboard/DashboardView.tsx` | 808 | - | fn DashboardView |
 | `src/group_mode.ts` | 728 | ENGINE MODE GRUP BERSAMA — WhatsApp Baileys & Telegram. Mengelola 3 mode per-grup: - 'mention' (default): balas saat @mention, reply pesan bot, kata panggil natural, atau follow-up | type GroupMode, iface GroupModeRecord, type GroupCommandKind, iface GroupEvaluationInput, iface GroupEvaluationResult |
+| `src/components/dashboard/DatasetExplorerPanel.tsx` | 717 | - | fn DatasetExplorerPanel |
 | `src/components/dashboard/VpsControlDeck.tsx` | 710 | - | fn VpsControlDeck |
-| `src/components/dashboard/DatasetExplorerPanel.tsx` | 690 | - | fn DatasetExplorerPanel |
-| `src/components/dashboard/AuthGateModal.tsx` | 684 | - | fn AuthGateModal |
+| `src/components/dashboard/AuthGateModal.tsx` | 681 | - | fn AuthGateModal |
 | `src/vps_keepalive.ts` | 593 | AUTO-PING / ACTIVITY LEASE VPS BAILEYS (ANTI AUTO-PAUSE) InstaBox mem-pause sandbox yang idle selama `autoSuspendAfterSeconds` (free plan: 1800 detik = 30 menit). Endpoint resmi un | const KEEPALIVE_STATE_FILENAME, const KEEPALIVE_LEASE_ID, const MIN_KEEPALIVE_INTERVAL_SECS, const MAX_KEEPALIVE_LEASE_TTL_SECS, type KeepaliveSource |
 | `src/vps_monitor.ts` | 590 | MONITOR LIFECYCLE VPS BAILEYS (PASSIVE & COMPLIANT) Memantau batas runtime maksimum (mis. 120 menit pada InstaBox Free Plan) dan perubahan status VPS (paused/stopped/pulih). Modul  | const STATE_FILENAME, iface InstaboxMachineSnapshot, iface VpsMonitorState, iface VpsMonitorEvent, iface CekLifecycleDeps |
+| `src/api-handlers/dataset.ts` | 589 | - | iface DatasetPair, fn formatLocalComponents, fn handler |
 | `src/timezone.ts` | 587 | Mesin Zona Waktu Global & Universal Real-Time Clock Menangani waktu dinamis untuk pengguna di seluruh belahan bumi: - Waktu Universal (UTC/GMT) | iface FormattedTime, fn formatInZone, iface CountryTz, fn detectUserCountry, iface LocationEntry |
-| `src/api-handlers/dataset.ts` | 582 | - | iface DatasetPair, fn formatLocalComponents, fn handler |
 | `src/memory.ts` | 566 | - | iface ChatContext, fn withChatLock, fn adalahTestChatId, fn invalidateContextCache, fn updateContextCache |
 | `src/components/landing/ChatPreview.tsx` | 537 | - | fn ChatPreview |
 | `src/bot_memory.ts` | 517 | Memori bot yang tumbuh sendiri. KENAPA MODUL INI ADA: Sebelumnya tebak-tebakan (dan gombalan) disimpan sebagai konstanta di kode. | type MemoryKind, iface MemoryItem, fn slugify, fn memoryKey, fn saveMemoryItem |
 | `src/limits.ts` | 484 | Batas kuota LIVE dari endpoint resmi tiap provider. Kenapa modul ini ada: sebelumnya limit di-hardcode di .env dan TERBUKTI SALAH untuk beberapa provider (temuan audit v0.49): | iface LiveLimit, fn geminiDocumentedLimits, fn dreampromptingDocumentedLimits, fn getCachedLimits, fn fetchOpenRouterLimits |
 | `src/wa_monitor.ts` | 474 | MONITOR PENGIRIMAN WHATSAPP KENAPA ADA: Saat akun WhatsApp Cloud API terblokir Meta (mis. payment method belum | iface MetaErrorInfo, type KategoriErrorMeta, fn klasifikasiErrorMeta, fn resetMonitorWaUntukTest, fn statistikKirimWa |
 | `src/components/dashboard/PoolsAndUpstreamPanel.tsx` | 444 | - | fn formatExactTokens, fn PoolsAndUpstreamPanel |
-| `src/lib/wasm-relay.ts` | 430 | - | type RelayScenarioId, iface RelayHop, iface RelaySimulationResult, iface DatasetWasmInput, iface DatasetFilterSummary |
+| `src/lib/wasm-relay.ts` | 444 | - | type RelayScenarioId, iface RelayHop, iface RelaySimulationResult, iface DatasetWasmInput, iface DatasetFilterSummary |
 | `src/api-handlers/laporan.ts` | 408 | - | const maxDuration, fn handler |
 | `src/stickers.ts` | 395 | Sistem stiker balasan bot (aset stiker WhatsApp milik user). Model memilih emoji secara DINAMIS (lewat tag [[sticker:<emoji>]] di balasannya — bukan daftar template hardcode). Modu | fn isEdgyStickerEmoji, fn isPlayfulContext, type StickerMood, fn stickerMood, fn stickerFitsMood |
 | `src/lib/i18n.tsx` | 392 | - | type Lang, const DICTIONARY, fn I18nProvider, fn useI18n |
@@ -125,9 +125,9 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/knowledge.ts` | 263 | - | type KnowledgeCategory, iface CachedKnowledge, fn sanitizeKnowledgeText, fn normalizeEntityKey, fn determineCategoryAndTTL |
 | `src/reminder-repeat.ts` | 262 | PENGINGAT BERULANG — aturan pengulangan & perhitungan kemunculan berikutnya. FITUR BARU (permintaan pemilik produk 05 Okt 2026): "ingatkan tiap hari jam 7 minum obat" | type RepeatKind, iface AturanUlang, const NAG_INTERVAL_MINUTES, const NAG_MAX_COUNT, fn deteksiPengulangan |
 | `src/sticker-manifest.ts` | 262 | Manifest stiker: emoji -> nama file di public/stickers/, PLUS teks & konsep. DILABELI MANUAL (bukan model API) dengan membaca TEKS di setiap stiker lebih dulu, baru konsep gambarny | const STICKER_MANIFEST, const STICKER_INFO, const EDGY_STICKER_EMOJIS |
+| `src/components/landing/LandingView.tsx` | 261 | - | fn LandingView |
 | `src/components/dashboard/ModelMatrixPanel.tsx` | 259 | - | fn ModelMatrixPanel |
 | `src/commands.ts` | 257 | DAFTAR PERINTAH BOT — SATU SUMBER KEBENARAN. KENAPA MODUL INI ADA (permintaan pemilik produk 16 Okt 2026): "saya ingin ketika / gini itu muncul semua list fitur yg ada secara lengk | iface PerintahBot, const PERINTAH_BOT, const PERINTAH_BERARGUMEN, const PERINTAH_BANTUAN, const PERINTAH_DIGABUNG |
-| `src/components/landing/LandingView.tsx` | 247 | - | fn LandingView |
 | `src/components/landing/RelaySimulator.tsx` | 242 | - | fn RelaySimulator |
 | `src/app/globals.css` | 230 | - | - |
 | `src/components/motion/MotionPrimitives.tsx` | 226 | - | const SPRING_TACTILE, const SPRING_BOUNCY, const EASE_OUT_EXPO, fn ScrollProgressBar, fn KineticHeadline |
@@ -138,18 +138,18 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/ringkasan.ts` | 184 | RINGKASAN PERIODIK, laporan bulanan/mingguan di chat. KENAPA (audit 05 Okt 2026): user harus membuka dashboard atau bertanya satu per satu untuk tahu kondisi datanya. Dengan `/ring | iface OpsiRingkasan, fn susunRingkasan, fn mintaRingkasan |
 | `src/documents.ts` | 164 | SIMPAN DOKUMEN — teks hasil ekstraksi PDF/Word agar bisa DIAUDIT. KENAPA (permintaan pemilik produk, 09 Okt 2026): "apalah bot benar menjelaskan isi pdf nya? coba kamu cek isi pdf  | iface DokumenTersimpan, fn simpanDokumen, fn dokumenTerakhir, fn ekstrakTeksDokumen, fn ekstrakTeksPdf |
 | `src/lib/bot-catalog.ts` | 163 | - | iface CuratedStickerItem, iface CommandShowcaseItem, iface MultimodalTrack, const CURATED_STICKERS, const COMMAND_SHOWCASE |
+| `src/components/SiteHeader.tsx` | 161 | - | iface HealthBannerState, fn SiteHeader |
 | `src/lib/vercel-bridge.ts` | 156 | - | type LegacyVercelHandler, iface BridgeOptions, fn bridgeVercelHandler |
 | `src/markers.ts` | 146 | Sinyal durable antar-giliran percakapan yang disimpan di kolom `feedback` tabel messages (tanpa menambah kolom baru / mengotori data). Mengapa perlu: balasan bot diproduksi oleh mo | iface DurableMarkers, fn encodeMarkers, fn stripRiddleMarker, fn isVnMarker, fn stripVnMarker |
 | `src/app/privacy/page.tsx` | 145 | - | fn PrivacyPage |
 | `src/chat_id.ts` | 138 | NORMALISASI chat_id — SATU SUMBER untuk SELURUH APLIKASI. MASALAH YANG DIPERBAIKI (temuan pemilik produk 09 Okt 2026): chat_id TIDAK KONSISTEN antar tabel: | fn normChatId, fn nomorWhatsApp, const BAILEYS_CHAT_PREFIX, const BAILEYS_GROUP_PREFIX, fn baileysGroupChatKey |
-| `src/components/SiteHeader.tsx` | 133 | - | iface HealthBannerState, fn SiteHeader |
 | `src/logger.ts` | 129 | Logger terstruktur tanpa dependensi eksternal (single-line JSON). CATATAN MIGRASI: Saat ini logger hanya dipasang di entrypoint (src/index.ts) dan endpoint webhook (api/webhook.ts, | type LogLevel, iface LogContext, iface Logger, fn log, fn logInfo |
 | `src/cooldown.ts` | 119 | COOLDOWN PROVIDER PERSISTEN. KENAPA MODUL INI ADA (audit 05 Okt 2026): Cooldown key provider sebelumnya hanya di MEMORI (`keyCooldownMap`). Pada | fn cooldownMemori, fn setCooldown, fn hapusCooldown, fn hidrasiCooldown, fn mulaiHidrasiLatar |
 | `src/api-handlers/health.ts` | 116 | ENDPOINT HEALTH CHECK — /api/health KENAPA: sebelumnya tidak ada cara cepat memeriksa apakah sistem hidup dan komponennya sehat. Dengan endpoint ini, uptime monitor gratis (UptimeR | fn handler |
+| `src/components/icons/SwitchboardIcons.tsx` | 112 | - | fn RelayMark, fn WhatsAppCarrierIcon, fn TelegramCarrierIcon, fn ThemeSunIcon, fn ThemeMoonIcon |
 | `src/group_db.ts` | 105 | ROUTER TABEL GRUP vs PRIVAT — pemisahan database fisik & logis. Saat `sql/migrate_v35_group_database.sql` sudah dijalankan di Supabase, seluruh chat grup otomatis memakai tabel `gr | type GroupTableBase, fn isTableMissingError, fn hasDedicatedGroupTables, fn resolveTableName, fn markGroupTablesUnavailable |
 | `src/api-handlers/cron/backup.ts` | 103 | - | fn handler |
 | `src/api-handlers/whatsapp.ts` | 103 | - | const maxDuration, const config, fn handler |
-| `src/components/icons/SwitchboardIcons.tsx` | 100 | - | fn RelayMark, fn WhatsAppCarrierIcon, fn TelegramCarrierIcon, fn ThemeSunIcon, fn ThemeMoonIcon |
 | `src/media_guard.ts` | 87 | PENJAGA BERKAS — pertahanan berlapis untuk unggahan pengguna. LATAR BELAKANG (audit keamanan 06 Okt 2026, parameter #18): Proyek ini TIDAK memakai antivirus/ClamAV. Itu dapat diter | fn adaMagicBytesBerbahaya, fn periksaBerkasAman, const DAFTAR_EKSTENSI_TERLARANG |
 | `src/neuron.ts` | 82 | KONVERSI NEURON CLOUDFLARE. MASALAH (laporan pemilik produk 06 Okt 2026): "masa baru 2 request sudah habis? kan cloudflare itu hitungannya neuron, | iface TarifNeuron, const TARIF_NEURON, const TARIF_DEFAULT, fn tarifModel, const NEURON_HARIAN_GRATIS |
 | `src/lib/theme.tsx` | 75 | - | type ThemeMode, fn ThemeProvider, fn useTheme |
@@ -218,8 +218,8 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/group_mode.ts` | `src/db.ts`, `src/group_db.ts`, `src/timezone.ts` |
 | `src/vps_keepalive.ts` | `src/db.ts`, `src/env.ts` |
 | `src/vps_monitor.ts` | `src/db.ts`, `src/env.ts` |
-| `src/timezone.ts` | `src/chat_id.ts` |
 | `src/api-handlers/dataset.ts` | `src/admin_auth.ts`, `src/chat_id.ts`, `src/db.ts`, `src/env.ts`, `src/group_db.ts` |
+| `src/timezone.ts` | `src/chat_id.ts` |
 
 ## API HTTP (src/app/api)
 

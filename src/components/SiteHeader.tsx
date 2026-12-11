@@ -2,8 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  GitHubMarkIcon,
   GlobeLangIcon,
   RelayMark,
   ThemeMoonIcon,
@@ -12,6 +14,8 @@ import {
 import { ScrollProgressBar, SPRING_TACTILE } from '@/components/motion/MotionPrimitives';
 import { useTheme } from '@/lib/theme';
 import { useI18n } from '@/lib/i18n';
+
+const GITHUB_REPO_URL = 'https://github.com/Raflyf/chat-bot';
 
 export interface HealthBannerState {
   whatsappMaintenance: boolean;
@@ -25,15 +29,24 @@ interface SiteHeaderProps {
 }
 
 export function SiteHeader({ health, compact = false }: SiteHeaderProps) {
+  const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const { lang, toggleLang, t } = useI18n();
   const isMaint = Boolean(health?.whatsappMaintenance);
+
+  const handleBrandClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (pathname === '/') {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-[var(--bg)] transition-colors duration-200">
       <div className="mx-auto flex w-full max-w-[1220px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"
+          onClick={handleBrandClick}
           className="group flex min-h-11 items-center gap-3 rounded-lg pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           <motion.span
@@ -80,6 +93,21 @@ export function SiteHeader({ health, compact = false }: SiteHeaderProps) {
               <span>{isMaint ? t('nav.maint') : t('nav.status')}</span>
             </motion.div>
           )}
+
+          <motion.a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.94 }}
+            transition={SPRING_TACTILE}
+            aria-label="GitHub repository Raflyf/chat-bot"
+            title="GitHub · Raflyf/chat-bot"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md bg-[var(--surface)] px-3 text-[13px] font-semibold text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--surface-sunken)]"
+          >
+            <GitHubMarkIcon className="h-4 w-4 shrink-0" />
+            <span className="hidden md:inline">GitHub</span>
+          </motion.a>
 
           <motion.button
             type="button"
