@@ -5,7 +5,7 @@
 <h1 align="center">FreeAIBot - Multimodal AI Assistant &amp; Switchboard Console</h1>
 
 <p align="center">
-  <strong>Production multimodal AI assistant for WhatsApp and Telegram with 6-tier cloud failover, self-hosted Local AI VPS, Rust WebAssembly acceleration, and a fail-closed admin observability console.</strong><br>
+  <strong>Production multimodal AI assistant for WhatsApp and Telegram with 6-tier cloud failover, Rust WebAssembly acceleration, and a fail-closed admin observability console.</strong><br>
   Live at <a href="https://free-chatbot-ai.vercel.app">free-chatbot-ai.vercel.app</a> · Admin Console at <a href="https://free-chatbot-ai.vercel.app/dashboard">/dashboard</a>
 </p>
 
@@ -15,7 +15,7 @@
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript"></a>
   <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind%20CSS-v4-111315?style=flat&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS v4"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-WASM%20%2B%20Win32-F05D37?style=flat&logo=rust&logoColor=111315" alt="Rust WASM and Win32"></a>
-  <a href="tests/"><img src="https://img.shields.io/badge/Tests-762%20Passing-136C3A?style=flat" alt="762 Tests Passing"></a>
+  <a href="tests/"><img src="https://img.shields.io/badge/Tests-753%20Passing-136C3A?style=flat" alt="753 Tests Passing"></a>
   <a href="#license"><img src="https://img.shields.io/badge/License-MIT-454C56?style=flat" alt="MIT License"></a>
 </p>
 
@@ -41,7 +41,7 @@
 
 1. **Interactive Landing & Live Chat Playground (`/`):** Dark-first tactile interface with bilingual ID/EN support, kinetic typography, scroll-linked motion, live WhatsApp/Telegram chat simulator, curated 221-sticker deck, and direct bug reporting (`/api/laporan`).
 2. **Multimodal Bot Core (`src/`):** Natural-language reminders (single, multi-day, recurring), personal notes, expense tracking, PDF/DOCX/image analysis, Whisper voice transcription, Edge TTS / Supertonic 3 / Gemini Ogg Opus voice replies, and 221 hand-labeled contextual stickers.
-3. **Fail-Closed Admin Switchboard (`/dashboard`):** Protected by `scrypt` Master PIN authentication, atomic session tokens, and 6-digit Email OTP recovery via Resend. Includes live KPI telemetry, InstaBox VPS 1 (Baileys) and VPS 2 (Local AI) controls, API key pool monitors, MRU model matrix, Rust WASM 6-tier failover simulator, and conversation history search/export (CSV & JSONL).
+3. **Fail-Closed Admin Switchboard (`/dashboard`):** Protected by `scrypt` Master PIN authentication, atomic session tokens, and 6-digit Email OTP recovery via Resend. Includes live KPI telemetry, InstaBox Baileys VPS controls, API key pool monitors, MRU model matrix, Rust WASM 6-tier failover simulator, and conversation history search/export (CSV & JSONL).
 4. **Rust Acceleration (`rust/` & `tools/`):** Browser-side WebAssembly (`public/wasm/freeaibot_relay.wasm`) for microsecond failover simulation, dataset indexing, and formula-injection-safe CSV generation, paired with a native Rust Win32 tray watchdog (`BaileysBackup.exe`) for automatic laptop failover.
 
 ---
@@ -57,7 +57,7 @@
 ### Web UI & Admin Switchboard
 - **Interactive Motion System:** Powered by `motion/react` v12 and `Lenis` smooth inertial scrolling with kinetic headlines, scroll-linked parallax, spring tab indicators, magnetic CTAs, and `prefers-reduced-motion` compliance.
 - **Zero-Flicker Realtime Telemetry:** 15-second background polling pauses automatically when `document.hidden` is true and diffs payloads before updating DOM state to prevent skeleton flashes or scroll resets.
-- **Dual InstaBox VPS Control Deck:** Live status checks, remote resume, auto-resume toggle, and anti-idle keepalive leases for both the primary Baileys VPS and optional Local AI VPS (`ternary-bonsai-2-9b` / `llama-server`).
+- **InstaBox Baileys VPS Control Deck:** Live status checks, remote resume, auto-resume toggle, and anti-idle keepalive leases for the primary Baileys VPS and Windows standby failover app.
 - **Rust WASM Dataset Explorer:** Instant client-side search, platform/scope/model filtering, slide-over conversation detail drawer, formula-safe CSV export (UTF-8 BOM), and full JSONL export.
 
 ---
@@ -68,7 +68,6 @@ Incoming messages pass through a staggered multi-tier relay with persistent prov
 
 | Tier | Provider | Role |
 | :---: | :--- | :--- |
-| **0 (Optional)** | Self-Hosted Local AI VPS (`llama-server`) | Configurable as Tier 1 primary or unlimited final fallback via `/dashboard` |
 | **1** | OpenCode (`deepseek` / `nemotron` / `qwen` free) | Primary high-speed cloud race participant |
 | **2** | Cloudflare Workers AI (`@cf/qwen/*`, `@cf/google/*`) | Parallel low-latency race with daily neuron tracking |
 | **3** | Groq (`qwen` / `llama` / Whisper STT) | Fast text failover and primary audio transcription |
@@ -91,7 +90,7 @@ All 11 serverless endpoints run under Next.js App Router (`src/app/api/**/route.
 | `/api/admin-otp` | `GET`, `POST` | Public / Session | Master PIN verification, session check, logout, Email OTP reset |
 | `/api/stats` | `GET` | Admin Session | KPI metrics, API key pools, upstream quotas, MRU model matrix |
 | `/api/dataset` | `GET` | Admin Session | Private & group conversation history (`json`, `csv`, `jsonl`) |
-| `/api/baileys-backup` | `GET`, `POST` | Admin Session | InstaBox VPS 1 & VPS 2 telemetry, resume, auto-resume, keepalive |
+| `/api/baileys-backup` | `GET`, `POST` | Admin Session | InstaBox Baileys VPS telemetry, resume, auto-resume, keepalive |
 | `/api/cron/reminders` | `GET`, `POST` | Cron Bearer | Dispatch due reminders across WhatsApp and Telegram |
 | `/api/cron/backup` | `GET`, `POST` | Cron Bearer | Scheduled database/session backup routine |
 | `/api/cron/arsip` | `GET`, `POST` | Cron Bearer | Archive aged conversation rows |
@@ -106,7 +105,7 @@ All 11 serverless endpoints run under Next.js App Router (`src/app/api/**/route.
 | **Backend & Bot Runtime** | Node.js 22+, `@whiskeysockets/baileys`, `node-telegram-bot-api`, `pdf-parse`, `mammoth`, `sharp`, `@audio/encode-opus` |
 | **Systems & Acceleration** | Rust WebAssembly (`wasm32-unknown-unknown`, `52 KB` binary), Rust Win32 Tray Watchdog (`windows` crate + WiX v5 MSI) |
 | **Database & Storage** | Supabase PostgreSQL (RLS-hardened tables, dedicated `group_*` isolation, atomic RPCs) |
-| **Testing & CI** | Node `tsx --test` (`762` automated tests), `cargo test` (`28` Rust tests), GitHub Actions |
+| **Testing & CI** | Node `tsx --test` (`753` automated tests), `cargo test` (`28` Rust tests), GitHub Actions |
 
 ---
 
@@ -130,7 +129,7 @@ chat-bot-rebuild/
 │   ├── games/                  # Interactive mini-game engine
 │   ├── lib/                    # Theme, i18n, WASM client wrapper, Vercel bridge, bot catalog
 │   └── *.ts                    # Core bot brain, AI provider router, reminders, memory, Baileys sync
-├── tests/                      # 762 automated tests (.test.mjs legacy + .test.ts web/WASM)
+├── tests/                      # 753 automated tests (.test.mjs legacy + .test.ts web/WASM)
 ├── tools/wa-standby-watchdog/  # Native Rust Win32 desktop failover tray app + WiX v5 MSI installer
 ├── next.config.ts              # Next.js config, CSP/security headers, server external packages
 ├── tsconfig.json               # Next.js App Router TypeScript config
@@ -167,7 +166,7 @@ The web app runs at `http://localhost:3000`.
 ```bash
 npm run typecheck     # Strict TypeScript checks (bot + Next.js App Router)
 npm run build         # Compile bot (dist/) and Next.js production bundle (.next/)
-npm test              # Run all 762 automated tests (bot, security, API, Rust WASM)
+npm test              # Run all 753 automated tests (bot, security, API, Rust WASM)
 npm run build:wasm    # Optional: rebuild Rust WASM binary into public/wasm/
 npm run whatsapp      # Run local WhatsApp Baileys worker via tsx
 npm run map:codebase  # Regenerate CODEBASE_MAP.md and docs/codebase-index.json
@@ -185,7 +184,7 @@ Configure secrets in `.env.local` locally and in **Vercel Project Settings > Env
 | **Channels** | `TELEGRAM_BOT_TOKEN`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET` | Telegram Bot API and Meta WhatsApp Cloud API webhooks |
 | **Admin Auth** | `ADMIN_MASTER_PIN`, `ADMIN_RESET_EMAIL`, `RESEND_API_KEY`, `RESEND_FROM` | Fail-closed `/dashboard` PIN verification and Email OTP reset |
 | **AI Providers** | `OPENCODE_KEYS`, `CLOUDFLARE_KEYS`, `GROQ_KEYS`, `DREAMPROMPTING_KEYS`, `OPENROUTER_KEYS`, `GEMINI_KEYS` | Multi-key 6-tier failover pools |
-| **VPS & Standby** | `INSTABOX_API_TOKEN`, `INSTABOX_MACHINE_ID`, `LOCAL_AI_VPS_*`, `LOCAL_TTS_URL` | InstaBox VPS 1/2 remote control, Local AI, and Supertonic 3 TTS |
+| **VPS & Standby** | `INSTABOX_API_TOKEN`, `INSTABOX_MACHINE_ID`, `LOCAL_TTS_URL` | InstaBox Baileys VPS remote control and Supertonic 3 TTS |
 | **Automation** | `CRON_SECRET` | Bearer authentication for `/api/cron/*` endpoints |
 
 ---

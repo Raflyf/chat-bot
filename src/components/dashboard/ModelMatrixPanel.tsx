@@ -16,7 +16,6 @@ interface ModelMatrixPanelProps {
 }
 
 const KNOWN_PROVIDERS = [
-  'localai',
   'opencode',
   'cloudflare',
   'groq',

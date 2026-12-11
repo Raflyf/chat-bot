@@ -9,7 +9,7 @@
  },
  {
   "path": "rust/freeaibot-relay/src/lib.rs",
-  "lines": 541,
+  "lines": 514,
   "kind": "rust",
   "exports": [],
   "imports": [],
@@ -590,7 +590,7 @@
  },
  {
   "path": "src/api-handlers/baileys-backup.ts",
-  "lines": 333,
+  "lines": 227,
   "kind": "src",
   "exports": [
    "iface BaileysBackupHandlerDeps",
@@ -600,7 +600,6 @@
    "@vercel/node",
    "../admin_auth.js",
    "../baileys_backup_web.js",
-   "../local_ai_vps.js",
    "../rate_limit.js"
   ],
   "tests": []
@@ -638,7 +637,7 @@
  },
  {
   "path": "src/api-handlers/cron/reminders.ts",
-  "lines": 185,
+  "lines": 163,
   "kind": "src",
   "exports": [
    "fn handler"
@@ -652,7 +651,6 @@
    "../../whatsapp_cloud.js",
    "../../vps_monitor.js",
    "../../baileys_backup_web.js",
-   "../../local_ai_vps.js",
    "../../vps_keepalive.js"
   ],
   "tests": []
@@ -709,7 +707,7 @@
  },
  {
   "path": "src/api-handlers/stats.ts",
-  "lines": 1327,
+  "lines": 1295,
   "kind": "src",
   "exports": [
    "fn getModelCatalog",
@@ -727,8 +725,7 @@
    "fs",
    "url",
    "path",
-   "../limits.js",
-   "../local_ai_vps.js"
+   "../limits.js"
   ],
   "tests": []
  },
@@ -964,7 +961,7 @@
  },
  {
   "path": "src/app/globals.css",
-  "lines": 230,
+  "lines": 228,
   "kind": "src",
   "exports": [],
   "imports": [],
@@ -972,7 +969,7 @@
  },
  {
   "path": "src/app/layout.tsx",
-  "lines": 64,
+  "lines": 66,
   "kind": "src",
   "exports": [
    "const metadata",
@@ -981,6 +978,7 @@
   ],
   "imports": [
    "next",
+   "@vercel/analytics/next",
    "next/font/google",
    "next/script",
    "@/components/Providers",
@@ -1196,7 +1194,7 @@
  },
  {
   "path": "src/components/dashboard/DashboardView.tsx",
-  "lines": 808,
+  "lines": 802,
   "kind": "src",
   "exports": [
    "fn DashboardView"
@@ -1239,7 +1237,7 @@
  },
  {
   "path": "src/components/dashboard/ModelMatrixPanel.tsx",
-  "lines": 259,
+  "lines": 258,
   "kind": "src",
   "exports": [
    "fn ModelMatrixPanel"
@@ -1274,7 +1272,7 @@
  },
  {
   "path": "src/components/dashboard/VpsControlDeck.tsx",
-  "lines": 710,
+  "lines": 615,
   "kind": "src",
   "exports": [
    "fn VpsControlDeck"
@@ -1367,7 +1365,7 @@
  },
  {
   "path": "src/components/landing/RelaySimulator.tsx",
-  "lines": 242,
+  "lines": 241,
   "kind": "src",
   "exports": [
    "fn RelaySimulator"
@@ -1509,7 +1507,7 @@
  },
  {
   "path": "src/env.ts",
-  "lines": 363,
+  "lines": 347,
   "kind": "src",
   "exports": [
    "const config",
@@ -1740,7 +1738,7 @@
  },
  {
   "path": "src/lib/i18n.tsx",
-  "lines": 392,
+  "lines": 362,
   "kind": "src",
   "exports": [
    "type Lang",
@@ -1784,7 +1782,7 @@
  },
  {
   "path": "src/lib/wasm-relay.ts",
-  "lines": 444,
+  "lines": 425,
   "kind": "src",
   "exports": [
    "type RelayScenarioId",
@@ -1814,43 +1812,6 @@
    "fn fetchDreamPromptingLimits"
   ],
   "imports": [],
-  "tests": []
- },
- {
-  "path": "src/local_ai_vps.ts",
-  "lines": 1046,
-  "kind": "src",
-  "exports": [
-   "const LOCAL_AI_VPS_STATE_FILENAME",
-   "const LOCAL_AI_KEEPALIVE_FILENAME",
-   "const LOCAL_AI_KEEPALIVE_LEASE_ID",
-   "iface LocalAiVpsCloudState",
-   "iface LocalAiVpsView",
-   "iface LocalAiVpsDeps",
-   "fn resetLocalAiVpsCacheUntukTest",
-   "fn defaultLocalAiVpsState",
-   "fn getEffectiveLocalAiPriority",
-   "fn bacaLocalAiVpsState",
-   "fn simpanLocalAiVpsState",
-   "fn bacaLocalAiKeepaliveState",
-   "fn simpanLocalAiKeepaliveState",
-   "fn refreshLocalAiPriorityIfStale",
-   "fn getLocalAiVpsSnapshot",
-   "fn runManualLocalAiVpsCheck",
-   "fn setLocalAiPrimaryMode",
-   "fn setLocalAiAutoResumeMode",
-   "fn setLocalAiKeepaliveMode",
-   "fn runManualLocalAiVpsKeepalive",
-   "fn runManualLocalAiVpsResume",
-   "fn cobaKeepaliveDanAutoResumeVps2DariCron"
-  ],
-  "imports": [
-   "./db.js",
-   "./env.js",
-   "./vps_monitor.js",
-   "./vps_keepalive.js",
-   "./baileys_backup_web.js"
-  ],
   "tests": []
  },
  {
@@ -2041,7 +2002,7 @@
  },
  {
   "path": "src/providers.ts",
-  "lines": 2252,
+  "lines": 2048,
   "kind": "src",
   "exports": [
    "fn getOrderedKeys",
@@ -2052,7 +2013,6 @@
    "iface ProviderResult",
    "fn geminiThinkingConfig",
    "fn trimMessagesToTokenBudget",
-   "fn siapkanPromptUntukLocalAi",
    "fn ringkasUntukGroqTeks",
    "fn ringkasUntukGroqVision",
    "fn chat",
@@ -2066,14 +2026,13 @@
    "./cooldown.js",
    "./neuron.js",
    "./quota.js",
-   "./local_ai_vps.js",
    "./logger.js"
   ],
   "tests": []
  },
  {
   "path": "src/quota.ts",
-  "lines": 375,
+  "lines": 374,
   "kind": "src",
   "exports": [
    "type ProviderKind",
@@ -2416,7 +2375,7 @@
  },
  {
   "path": "src/types/dashboard.ts",
-  "lines": 218,
+  "lines": 212,
   "kind": "src",
   "exports": [
    "iface AuthStateResponse",
@@ -3506,7 +3465,7 @@
  },
  {
   "path": "tests/katalog-model-sinkron.test.mjs",
-  "lines": 86,
+  "lines": 82,
   "kind": "tests",
   "exports": [],
   "imports": [
@@ -3650,49 +3609,6 @@
   ]
  },
  {
-  "path": "tests/local-ai-provider.test.mjs",
-  "lines": 125,
-  "kind": "tests",
-  "exports": [],
-  "imports": [
-   "node:test",
-   "node:assert/strict",
-   "node:fs",
-   "node:vm",
-   "typescript",
-   "../src/env.ts",
-   "../src/providers.ts",
-   "../src/skills.ts"
-  ],
-  "tests": [
-   "siapkanPromptUntukLocalAi menghasilkan prefix statis 100% identik lintas user, cooldown stiker, energi rendah, dan grup",
-   "siapkanPromptUntukLocalAi menjaga payload multimodal gambar utuh",
-   "siapkanPromptUntukLocalAi menjaga maks 6 pesan riwayat terbaru agar prefill CPU tidak timeout",
-   "routing localai opsional: fail-closed tanpa key, primary/fallback sesuai prioritas, dan skip WebP"
-  ]
- },
- {
-  "path": "tests/local-ai-vps.test.mjs",
-  "lines": 246,
-  "kind": "tests",
-  "exports": [],
-  "imports": [
-   "node:test",
-   "node:assert/strict",
-   "node:fs",
-   "../src/local_ai_vps.ts",
-   "../src/vps_keepalive.ts",
-   "../src/api-handlers/baileys-backup.ts"
-  ],
-  "tests": [
-   "setLocalAiPrimaryMode mengubah prioritas live antara primary (ON) dan fallback (OFF)",
-   "endpoint /api/baileys-backup target=ai mendukung GET snapshot, set_primary, set_mode, set_keepalive, keepalive, resume, dan fail-closed 401",
-   "cron VPS 2 melakukan auto-resume saat paused dan autoResumeEnabled=true",
-   "UI dashboard memuat panel VPS 2, tombol ON/OFF Model Utama, dan wiring kontrol",
-   "kontrak skema DB: src/local_ai_vps.ts memakai kolom content (JSON string) pada whatsapp_sessions, bukan kolom data"
-  ]
- },
- {
   "path": "tests/lokasi-tertunda.test.mjs",
   "lines": 65,
   "kind": "tests",
@@ -3801,7 +3717,7 @@
  },
  {
   "path": "tests/nextjs-wasm-ui.test.ts",
-  "lines": 168,
+  "lines": 167,
   "kind": "tests",
   "exports": [],
   "imports": [

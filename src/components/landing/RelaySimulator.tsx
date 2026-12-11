@@ -15,7 +15,6 @@ const SCENARIOS: Array<{ id: RelayScenarioId; i18nKey: string }> = [
   { id: 'vision_image', i18nKey: 'scenario.vision_image' },
   { id: 'pdf_document', i18nKey: 'scenario.pdf_document' },
   { id: 'voice_note_whisper', i18nKey: 'scenario.voice_note_whisper' },
-  { id: 'local_primary_on', i18nKey: 'scenario.local_primary_on' },
 ];
 
 export function RelaySimulator() {
@@ -26,7 +25,7 @@ export function RelaySimulator() {
 
   useEffect(() => {
     let active = true;
-    simulateRelay(scenario, staggerMs, 3000, 4000, scenario === 'local_primary_on').then(
+    simulateRelay(scenario, staggerMs, 3000, 4000).then(
       (out) => {
         if (active) setResult(out);
       },

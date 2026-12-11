@@ -134,7 +134,6 @@ pub fn build_relay_simulation_json(
     stagger_ms: u32,
     connect_ms: u32,
     first_token_ms: u32,
-    local_primary: bool,
 ) -> String {
     let stagger = stagger_ms.clamp(100, 2000);
     let connect = connect_ms.clamp(500, 12000);
@@ -146,7 +145,6 @@ pub fn build_relay_simulation_json(
             2 => ("vision_image", "vision-serial-chain", false, 2),
             3 => ("pdf_document", "native-media-chain", false, 5),
             4 => ("voice_note_whisper", "whisper-plus-text-chain", false, 2),
-            5 => ("local_primary_on", "local-ai-primary", false, 0),
             _ => ("text_normal", "text-race", true, 1),
         };
 
@@ -166,26 +164,10 @@ pub fn build_relay_simulation_json(
     );
 
     let mut hop_entries: Vec<(u8, &str, &str, &str, &str, u32, u32, &str)> =
-        Vec::with_capacity(7);
-
-    if local_primary || scenario_code == 5 {
-        let local_won = scenario_code == 5;
-        let state = if local_won { "winner" } else { "bypassed" };
-        let end_ms = if local_won { 420 } else { connect };
-        let note = if local_won {
-            "Ternary-Bonsai-2 menjawab sebagai Tier 1 (unlimited)"
-        } else {
-            "VPS AI tidak dipilih untuk rute media ini"
-        };
-        hop_entries.push((1, "Local AI VPS", "ternary-bonsai-2-9b", "Text (16K ctx)", state, 0, end_ms, note));
-    }
+        Vec::with_capacity(6);
 
     for (idx, node) in CLOUD_NODES.iter().enumerate() {
-        let display_tier = if local_primary || scenario_code == 5 {
-            node.tier + 1
-        } else {
-            node.tier
-        };
+        let display_tier = node.tier;
 
         let (state, start_ms, end_ms, note): (&str, u32, u32, &str) = match scenario_code {
             // Normal text: Tier 1 fails fast on rate-limit or completes slightly slower; Tier 2 wins race
@@ -222,11 +204,6 @@ pub fn build_relay_simulation_json(
                 5 => ("standby", 0, 0, "Fallback audio native: Gemini 2.5 Flash"),
                 _ => ("standby", 0, 0, "Siap menampung respons lanjutan"),
             },
-            // Local AI Primary ON
-            5 => match idx {
-                0..=5 => ("standby", 0, 0, "Cloud chain siaga otomatis bila VPS 2 paused/off"),
-                _ => ("standby", 0, 0, ""),
-            },
             _ => ("standby", 0, 0, ""),
         };
 
@@ -242,9 +219,7 @@ pub fn build_relay_simulation_json(
         ));
     }
 
-    let resolved_winner = if scenario_code == 5 {
-        "Local AI VPS / ternary-bonsai-2-9b"
-    } else if winner_idx < CLOUD_NODES.len() {
+    let resolved_winner = if winner_idx < CLOUD_NODES.len() {
         CLOUD_NODES[winner_idx].provider
     } else {
         CLOUD_NODES[0].provider
@@ -290,14 +265,12 @@ pub extern "C" fn wasm_simulate_relay(
     stagger_ms: u32,
     connect_ms: u32,
     first_token_ms: u32,
-    local_primary: u32,
 ) -> i32 {
     let json = build_relay_simulation_json(
         scenario_code,
         stagger_ms,
         connect_ms,
         first_token_ms,
-        local_primary != 0,
     );
     set_result_bytes(json.as_bytes());
     0
@@ -493,18 +466,18 @@ mod tests {
 
     #[test]
     fn relay_simulation_covers_all_scenarios() {
-        let normal = build_relay_simulation_json(0, 400, 3000, 4000, false);
+        let normal = build_relay_simulation_json(0, 400, 3000, 4000);
         assert!(normal.contains("\"scenario\":\"text_normal\""));
         assert!(normal.contains("\"raceActive\":true"));
         assert!(normal.contains("\"winner\":\"Cloudflare\""));
 
-        let cooled = build_relay_simulation_json(1, 400, 3000, 4000, false);
+        let cooled = build_relay_simulation_json(1, 400, 3000, 4000);
         assert!(cooled.contains("\"state\":\"cooled_down\""));
         assert!(cooled.contains("\"winner\":\"Groq\""));
 
-        let local = build_relay_simulation_json(5, 400, 3000, 4000, true);
-        assert!(local.contains("\"provider\":\"Local AI VPS\""));
-        assert!(local.contains("\"winner\":\"Local AI VPS / ternary-bonsai-2-9b\""));
+        let pdf = build_relay_simulation_json(3, 400, 3000, 4000);
+        assert!(pdf.contains("\"scenario\":\"pdf_document\""));
+        assert!(pdf.contains("\"winner\":\"Gemini\""));
     }
 
     #[test]

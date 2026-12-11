@@ -43,7 +43,7 @@ test('performa scroll & animasi: Lenis lerp 0.13, overflow-x: clip, & token warn
   const css = read('src/app/globals.css');
   const landing = read('src/components/landing/LandingView.tsx');
 
-  for (const p of ['opencode', 'cloudflare', 'groq', 'dreamprompting', 'openrouter', 'gemini', 'localai']) {
+  for (const p of ['opencode', 'cloudflare', 'groq', 'dreamprompting', 'openrouter', 'gemini']) {
     assert.ok(css.includes(`--p-${p}:`), `globals.css harus mendefinisikan token warna --p-${p}`);
   }
   assert.match(css, /overflow-x:\s*clip/, 'globals.css body harus memakai overflow-x: clip');

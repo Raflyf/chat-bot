@@ -3,8 +3,7 @@ export type RelayScenarioId =
   | 'tier1_429_cooldown'
   | 'vision_image'
   | 'pdf_document'
-  | 'voice_note_whisper'
-  | 'local_primary_on';
+  | 'voice_note_whisper';
 
 export interface RelayHop {
   tier: number;
@@ -72,7 +71,6 @@ interface RelayWasmExports extends WebAssembly.Exports {
     staggerMs: number,
     connectMs: number,
     firstTokenMs: number,
-    localPrimary: number,
   ) => number;
   wasm_filter_and_score_records: (
     dataPtr: number,
@@ -89,7 +87,6 @@ const SCENARIO_CODE: Record<RelayScenarioId, number> = {
   vision_image: 2,
   pdf_document: 3,
   voice_note_whisper: 4,
-  local_primary_on: 5,
 };
 
 let wasmPromise: Promise<RelayWasmExports | null> | null = null;
@@ -146,7 +143,6 @@ function fallbackSimulation(
   staggerMs: number,
   connectMs: number,
   firstTokenMs: number,
-  localPrimary: boolean,
 ): Omit<RelaySimulationResult, 'engine' | 'computeMicros'> {
   const baseNodes = [
     { tier: 1, provider: 'OpenCode', model: 'deepseek-v4.1-flash-free', capability: 'Text · Vision' },
@@ -156,20 +152,7 @@ function fallbackSimulation(
     { tier: 5, provider: 'OpenRouter', model: 'nvidia/nemotron-3.5-super-vl:free', capability: 'Text · Vision · PDF Parser' },
     { tier: 6, provider: 'Gemini', model: 'gemini-2.5-flash', capability: 'Text · Vision · Audio/PDF/Video' },
   ];
-  const shift = localPrimary || scenario === 'local_primary_on' ? 1 : 0;
   const hops: RelayHop[] = [];
-  if (shift === 1) {
-    hops.push({
-      tier: 1,
-      provider: 'Local AI VPS',
-      model: 'ternary-bonsai-2-9b',
-      capability: 'Text (16K ctx)',
-      state: scenario === 'local_primary_on' ? 'winner' : 'bypassed',
-      startMs: 0,
-      endMs: scenario === 'local_primary_on' ? 420 : connectMs,
-      note: scenario === 'local_primary_on' ? 'Ternary-Bonsai-2 menjawab sebagai Tier 1' : 'VPS AI cadangan',
-    });
-  }
   for (let i = 0; i < baseNodes.length; i++) {
     const n = baseNodes[i];
     let state: RelayHop['state'] = 'standby';
@@ -208,7 +191,7 @@ function fallbackSimulation(
       note = 'Whisper transkripsi Ogg/Opus';
     }
     hops.push({
-      tier: n.tier + shift,
+      tier: n.tier,
       provider: n.provider,
       model: n.model,
       capability: n.capability,
@@ -237,7 +220,6 @@ export async function simulateRelay(
   staggerMs = 400,
   connectMs = 3000,
   firstTokenMs = 4000,
-  localPrimary = false,
 ): Promise<RelaySimulationResult> {
   const t0 = performance.now();
   const wasm = await loadRelayWasm();
@@ -249,7 +231,6 @@ export async function simulateRelay(
         staggerMs,
         connectMs,
         firstTokenMs,
-        localPrimary ? 1 : 0,
       );
       if (rc === 0) {
         const parsed = JSON.parse(readResultString(wasm)) as Omit<
@@ -267,7 +248,7 @@ export async function simulateRelay(
     }
   }
   return {
-    ...fallbackSimulation(scenario, staggerMs, connectMs, firstTokenMs, localPrimary),
+    ...fallbackSimulation(scenario, staggerMs, connectMs, firstTokenMs),
     engine: 'ts-fallback',
     computeMicros: Math.max(1, Math.round((performance.now() - t0) * 1000)),
   };

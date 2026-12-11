@@ -187,12 +187,6 @@ export interface VpsSnapshotView {
     autoStartEnabled: boolean;
     trayRegistered: boolean;
   } | null;
-  modelName?: string;
-  maxContextTokens?: number;
-  visionEnabled?: boolean;
-  useAsPrimary?: boolean;
-  aiHealthOk?: boolean | null;
-  aiHealthLatencyMs?: number | null;
 }
 
 export interface DatasetPairItem {

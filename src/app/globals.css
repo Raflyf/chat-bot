@@ -60,7 +60,6 @@ html[data-theme="light"] {
   --p-dreamprompting: #0F5E9C;
   --p-openrouter: #1B6B73;
   --p-gemini: #8A5D00;
-  --p-localai: #0F6D41;
 
   /* Transitions.dev calibrated timing tokens */
   --duration-stagger: 40ms;
@@ -115,7 +114,6 @@ html[data-theme="dark"] {
   --p-dreamprompting: #38BDF8;
   --p-openrouter: #2DD4BF;
   --p-gemini: #FACC15;
-  --p-localai: #34D399;
 }
 
 *,

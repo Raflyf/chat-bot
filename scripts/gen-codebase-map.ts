@@ -139,7 +139,7 @@ for (const e of [
   ['src/app/api/whatsapp/route.ts', 'Webhook WhatsApp Cloud + verifikasi signature.'],
   ['src/app/api/health/route.ts', 'Health check produksi: versi, database, provider.'],
   ['src/app/api/stats/route.ts', 'Metrik dashboard: kuota, kunci, model, pool.'],
-  ['src/app/api/baileys-backup/route.ts', 'API admin kontrol VPS 1 (Baileys) & VPS 2 (Local AI), Auto-Ping, Resume.'],
+  ['src/app/api/baileys-backup/route.ts', 'API admin kontrol VPS Baileys, Auto-Ping, Resume.'],
   ['src/app/api/dataset/route.ts', 'Ekspor riwayat percakapan (CSV/JSON).'],
   ['src/app/api/admin-otp/route.ts', 'Auth admin: PIN, OTP, sesi, purge data.'],
   ['src/app/api/cron/reminders/route.ts', 'Cron pengingat jatuh tempo, lifecycle VPS, keepalive, & Auto-Resume.'],
@@ -153,7 +153,7 @@ for (const e of [
   ['src/whatsapp_baileys.ts', 'Handler pesan WhatsApp Baileys.'],
   ['src/skills.ts', 'Persona, prompt, sanitasi, autoReply.'],
   ['src/voice.ts', 'Sistem Voice Note (VN) obrolan, nyanyi acapella, Ogg Opus, & lookup lirik.'],
-  ['src/providers.ts', 'Urutan tier, race, failover provider (6 cloud tier + Local AI VPS).'],
+  ['src/providers.ts', 'Urutan tier, race, failover provider (6 cloud tier).'],
 ]) if (byPath.has(e[0])) P('- `' + e[0] + '` - ' + e[1]);
 P('');
 P('## Peta cepat: topik ke file');
@@ -161,7 +161,7 @@ P('');
 const topics = {
   'Persona, prompt, sanitasi balasan': ['src/skills.ts'],
   'Voice Note (VN), nyanyi acapella, & TTS lokal': ['src/voice.ts', 'src/markers.ts', 'scripts/supertonic_tts_server.py'],
-  'Routing provider, failover, race, & AI lokal VPS 2': ['src/providers.ts', 'src/local_ai_vps.ts', 'src/limits.ts', 'src/quota.ts', 'src/neuron.ts', 'src/cooldown.ts'],
+  'Routing provider, failover, & race': ['src/providers.ts', 'src/limits.ts', 'src/quota.ts', 'src/neuron.ts', 'src/cooldown.ts'],
   'Kontrak env dan daftar model': ['src/env.ts'],
   'Riwayat dan cache konteks': ['src/memory.ts', 'src/db.ts', 'src/chat_id.ts'],
   'Telegram': ['src/telegram.ts', 'src/api-handlers/webhook.ts', 'src/app/api/webhook/route.ts'],

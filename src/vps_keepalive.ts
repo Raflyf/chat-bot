@@ -65,7 +65,7 @@ export interface KeepaliveDeps {
   apiKey?: string;
   machineId?: string;
   apiBase?: string;
-  /** ID lease kustom (default `baileys-bot-keepalive`); dipakai VPS 2 agar terpisah. */
+  /** ID lease kustom (default `baileys-bot-keepalive`). */
   leaseId?: string;
   intervalSecs?: number;
   leaseTtlSecs?: number;

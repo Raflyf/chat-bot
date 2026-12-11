@@ -20,7 +20,6 @@ interface RelayExports extends WebAssembly.Exports {
     staggerMs: number,
     connectMs: number,
     firstTokenMs: number,
-    localPrimary: number,
   ): number;
   wasm_filter_and_score_records(
     dataPtr: number,
@@ -50,7 +49,7 @@ test('Rust WASM binary valid & mengeksekusi simulasi, filter, dan CSV aman formu
   const instance = await WebAssembly.instantiate(compiled, {});
   const exports = instance.exports as RelayExports;
 
-  const rcSim = exports.wasm_simulate_relay(1, 400, 3000, 4000, 0);
+  const rcSim = exports.wasm_simulate_relay(1, 400, 3000, 4000);
   assert.equal(rcSim, 0, 'wasm_simulate_relay harus mengembalikan exit code 0');
   const sim = JSON.parse(readWasmResult(exports));
   assert.equal(sim.scenario, 'tier1_429_cooldown');
@@ -111,9 +110,9 @@ test('Rust WASM binary valid & mengeksekusi simulasi, filter, dan CSV aman formu
 });
 
 test('wasm-relay TS client fallback bekerja mulus di Node tanpa window', async () => {
-  const sim = await simulateRelay('local_primary_on', 400, 3000, 4000, true);
-  assert.equal(sim.hops.length, 7);
-  assert.match(sim.winner, /local ai/i);
+  const sim = await simulateRelay('tier1_429_cooldown', 400, 3000, 4000);
+  assert.equal(sim.hops.length, 6);
+  assert.match(sim.winner, /groq/i);
 
   const sample: DatasetWasmInput[] = [
     {
