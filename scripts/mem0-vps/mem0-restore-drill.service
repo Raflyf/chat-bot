@@ -1,0 +1,13 @@
+[Unit]
+Description=Verifikasi backup offsite Mem0 dengan restore ke Postgres sementara
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+OnFailure=mem0-alert@restore-drill.service
+
+[Service]
+Type=oneshot
+ExecStart=/data/mem0/venv/bin/python /usr/local/sbin/mem0-restore-drill.py
+TimeoutStartSec=300
+Nice=10
+IOSchedulingClass=idle

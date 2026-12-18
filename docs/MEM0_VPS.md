@@ -24,13 +24,26 @@ Direktori utama di VPS:
 
 ## URL Publik dan Akun
 
-- Dashboard resmi: `https://3000-agrark327krfkeeiysvmqvw4i4.instabox.tech`
-- Gateway API: `https://8000-agrark327krfkeeiysvmqvw4i4.instabox.tech`
+- Dashboard resmi: `https://3000-agrark327krfkeeiysvmqvw4i4.instabox.tech` (akses port **private**; tanpa token HTTP 401).
+  Link ber-token (`?_token=...`, sekali buka untuk set cookie `__Host-instabox_port_auth`) tersimpan di
+  `/data/mem0/official/admin-credentials.txt` baris `dashboard_private_url=`, di `.env` laptop
+  (`MEM0_DASHBOARD_PRIVATE_URL`), dan shortcut `Mem0 Dashboard.url` di Desktop laptop. Jangan cetak/commit link tersebut.
+- Gateway API: `https://8000-agrark327krfkeeiysvmqvw4i4.instabox.tech` (tetap `public` untuk plugin/agent, wajib token `Authorization: Token ...`).
 - Akun admin dashboard: `raflyyyf02@gmail.com` (password tersimpan di VPS `/data/mem0/official/admin-credentials.txt`, mode `0600`; jangan pernah commit atau mencetak isinya).
 - API key gateway/admin: `MEM0_SERVER_API_KEY` di `/data/mem0/mem0.env` dan `ADMIN_API_KEY` di `/data/mem0/official/.env` (nilai sama, jangan dicetak ke log/chat).
 
-Port publik 3000 (`mem0-dashboard`), 8000 (`mem0-server`), dan 8081 (`bonsai-llama`) terdaftar
-di InstaBox dengan `access: public` dan `expiresAt: null`, sehingga tetap ada setelah VPS resume.
+Status port InstaBox (2026-12-18): port `3000` (`mem0-dashboard`) `access: private`; port `8000`
+(`mem0-server`) dan `8081` (`bonsai-llama`) `access: public`; `expiresAt: null` semua. Verifikasi:
+URL publik 3000 tanpa token -> `401` ("This URL is private..."), buka `tokenUrl` -> `303` +
+`Set-Cookie __Host-instabox_port_auth`, lalu `/api/health` dan `/login` dengan cookie -> `200`;
+tanpa cookie `/login` -> `401`. Rotasi token bila perlu (link lama mati):
+
+```bash
+curl -s -X POST "$INSTABOX_API_BASE/v1/machines/$MEM0_INSTABOX_MACHINE_ID/ports" \
+  -H "X-API-Key: $MEM0_INSTABOX_API_KEY" -H "Content-Type: application/json" \
+  -d '{"port":3000,"access":"private","rotateToken":true}'
+# simpan field tokenUrl dari respons ke admin-credentials.txt, .env laptop, dan shortcut Desktop
+```
 
 ## Konfigurasi Model (Gemini AI Studio + Proxy Fallback)
 
@@ -248,10 +261,61 @@ sudo docker restart mem0-official-mem0-1
 
 Setelah rollback, verifikasi ulang `/configure`, `/v1/stats/`, dan dashboard.
 
+## Alert Telegram dan Restore Drill Otomatis
+
+Unit systemd terpasang (file sumber di `scripts/mem0-vps/`):
+
+| Unit | Jadwal | Fungsi |
+| :--- | :--- | :--- |
+| `mem0-backup.timer` -> `mem0-backup.service` | harian 03:30 UTC | Backup lokal + enkripsi + upload Supabase (`backup.sh`) |
+| `mem0-prune-logs.timer` -> `mem0-prune-logs.service` | harian 03:45 UTC | Prune `request_logs` > 30 hari |
+| `mem0-restore-drill.timer` -> `mem0-restore-drill.service` | mingguan Minggu 04:15 UTC | Unduh objek offsite terbaru, verifikasi SHA256, dekripsi, restore kedua dump ke container `pgvector/pgvector:pg17` sementara, validasi jumlah users/api_keys/memories/vector ext, lalu hapus container |
+| `mem0-backup-watchdog.timer` -> `mem0-backup-watchdog.service` | harian 05:00 UTC | Cek arsip lokal & offsite terakhir <= 26 jam, restore drill sukses <= 9 hari, timer aktif; kirim alert Telegram bila bermasalah (dedupe 12 jam) |
+| `mem0-alert@.service` | dipicu `OnFailure=` | Kirim notifikasi Telegram untuk unit gagal (`backup`, `restore-drill`) |
+
+Konfigurasi alert di VPS: `/data/mem0/alert.env` (`root:root`, mode `0600`) berisi
+`TELEGRAM_BOT_TOKEN` dan `OWNER_CHAT_ID` (disalin dari `.env` laptop; contoh di
+`scripts/mem0-vps/alert.env.example`). File ini tidak dimasukkan ke arsip backup/offsite.
+Log: `/data/backups/mem0/alert.log`, `restore-drill.log`, `watchdog.log` (masing-masing
+menyimpan 200 baris terakhir; `backup.log` menyimpan status `offsite=ok/failed`).
+
+Bukti verifikasi 2026-12-18:
+
+- `mem0-alert.py test` -> Telegram `send ok=True status=200` (`alert.log` 10:22:07Z).
+- Jalur gagal teruji nyata saat drill pertama gagal karena bug env passphrase:
+  `mem0-alert@restore-drill.service` mengirim alert (`10:22:10Z`) dan watchdog juga mengirim
+  peringatan; lalu bug diperbaiki.
+- Setelah perbaikan, `mem0-restore-drill.service` sukses (10:22:35Z):
+  `restore-drill ok object=mem0/mem0-full-20261218-100741.tar.gz.enc bytes=543088 sha256=762328cc... users=1 api_keys=2 request_logs=991 alembic=006 cfg_overrides=1 memories=82 entities=23 vector_ext=1 duration_s=3.54`,
+  container sementara bersih.
+- `mem0-backup-watchdog.py` -> `watchdog ok backup=mem0-full-20261218-100741.tar.gz age_h=0.25 offsite_log=ok age_h=0.25 restore_drill ok age_h=0.0`.
+- `systemd-analyze verify` bersih untuk semua unit baru; `mem0-backup.service` memiliki
+  `OnFailure=mem0-alert@backup.service`. Timer aktif: backup next 03:32 UTC, prune 03:46 UTC,
+  watchdog 05:02 UTC, restore drill Minggu 04:17 UTC.
+- Catatan: alert "Restore drill Mem0 VPS GAGAL" yang mungkin terlihat di Telegram sekitar
+  10:22 UTC adalah bagian dari uji jalur gagal saat setup, bukan kegagalan backup.
+
+## Audit Auto-Memory (2026-12-18)
+
+- Gateway publik: `/health` `200`, `/v1/stats/` total `86` memori, LLM `gemini-3.5-flash-lite`,
+  embedder `gemini-embedding-001` `768` dims, versi `2.2.1`; `/v1/ping/` `200` (`keys: 1`, 4 model fallback).
+  Distribusi scope: `61` memori legacy hasil migrasi + `25` memori `user_e82e08f590f5`
+  (`project` 11, `video-studio` 9, lainnya 5); `0` scope mengandung `test`/`smoke`.
+  Memori terbaru 10:13 UTC dari sync `video-studio`/`project`.
+- Antigravity evidence DB: `6/6` flush berstatus `semantic-succeeded`; `pending/` kosong;
+  operasi flush sukses (termasuk retry setelah kegagalan lama sebelum proxy). File
+  `~/.gemini/config/plugins/mem0/mcp_config.json` berisi `CLAUDE_PROJECT_DIR=D:\code\project`
+  (dan `MEM0_CODE_DATA_DIR=C:\Users\RaflyF\.mem0\antigravity-plugin`). Uji stdio `mcp_server.py`
+  dari cwd folder plugin dengan env tersebut: `search_memories(query="mascot_cast")` mengembalikan
+  memori `[video-studio Mascot & Cast Canon]` (3285 char), `isError=false`. Proses MCP Antigravity
+  di-spawn ulang saat dibutuhkan, jadi pastikan Antigravity di-reload/restart setelah mengubah config.
+- Codex/Cursor evidence DB di laptop belum berisi event (belum ada sesi baru); tidak ada file
+  pending handoff yang tertinggal. Claude Code CLI dan Cursor belum terpasang.
+
 ## Autostart dan Keepalive
 
 - Container official memakai `restart: unless-stopped`; Docker service enabled.
-- `mem0-server.service`, `mem0-backup.timer`, `mem0-prune-logs.timer` berstatus `enabled`.
+- `mem0-server.service`, `mem0-backup.timer`, `mem0-prune-logs.timer`, `mem0-restore-drill.timer`, `mem0-backup-watchdog.timer` berstatus `enabled`.
 - Dashboard aplikasi (`src/baileys_backup_web.ts`, `src/api-handlers/cron/reminders.ts`)
   sudah memanggil keepalive dan auto-resume untuk `mem0` (`MEM0_KEEPALIVE_LEASE_ID`,
   `getVpsDepsForKind('mem0')`); toggle ada di kartu Mem0 pada dashboard web.
@@ -294,13 +358,16 @@ Catatan operasional plugin:
   - `codex mcp list` / `codex mcp get mem0`
   - Buka `codex app-server` lalu panggil `hooks/list` untuk memastikan semua hook `trusted`.
 - Data uji/smoke plugin selalu dihapus setelah verifikasi (`DELETE /v1/memories/?user_id=...`).
-  Memori produksi saat dokumentasi ini ditulis: 68 item (66 hasil migrasi + 2 hasil recovery
-  handoff Antigravity).
+  Memori produksi saat audit 2026-12-18: 86 item (61 legacy hasil migrasi + 25 scope
+  `user_e82e08f590f5`; tidak ada sisa scope test/smoke).
 
 ## File Repo Terkait
 
 - `scripts/mem0-vps/server.py`: gateway FastAPI.
 - `scripts/mem0-vps/llm_proxy.py`: proxy internal OpenAI-compatible untuk fallback LLM/embedding (rotasi key + fallback model).
 - `scripts/mem0-vps/backup.sh`, `offsite.env.example`, `mem0-backup.service`, `mem0-backup.timer`, `mem0-prune-logs.service`, `mem0-prune-logs.timer`: unit backup/prune VPS dan contoh konfigurasi backup offsite Supabase.
+- `scripts/mem0-vps/mem0-alert.py`, `mem0-alert@.service`, `alert.env.example`: alert Telegram untuk unit gagal.
+- `scripts/mem0-vps/mem0-restore-drill.py`, `mem0-restore-drill.service`, `mem0-restore-drill.timer`: restore drill mingguan dari backup offsite Supabase.
+- `scripts/mem0-vps/mem0-backup-watchdog.py`, `mem0-backup-watchdog.service`, `mem0-backup-watchdog.timer`: watchdog kesegaran backup lokal/offsite dan restore drill.
 - `scripts/mem0-vps/bridge.py`: fallback exec dashboard (tetap dipertahankan).
 - `src/mem0_vps.ts`, `src/api-handlers/mem0.ts`, `src/components/dashboard/Mem0MemoriesPanel.tsx`: klien dan halaman Memori Mem0 di dashboard web.

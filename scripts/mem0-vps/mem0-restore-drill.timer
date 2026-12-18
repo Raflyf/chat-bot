@@ -1,0 +1,10 @@
+[Unit]
+Description=Mingguan restore drill backup offsite Mem0 dari Supabase
+
+[Timer]
+OnCalendar=Sun *-*-* 04:15:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

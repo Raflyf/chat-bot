@@ -1,0 +1,8 @@
+[Unit]
+Description=Kirim alert Telegram untuk unit Mem0 VPS yang gagal (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/data/mem0/venv/bin/python /usr/local/sbin/mem0-alert.py unit %i

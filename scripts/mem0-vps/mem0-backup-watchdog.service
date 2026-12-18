@@ -1,0 +1,8 @@
+[Unit]
+Description=Cek kesegaran backup lokal/offsite dan restore drill Mem0 VPS
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/data/mem0/venv/bin/python /usr/local/sbin/mem0-backup-watchdog.py

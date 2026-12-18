@@ -2,6 +2,7 @@
 Description=Backup Mem0 official stack (Postgres + history + configs)
 After=docker.service
 Requires=docker.service
+OnFailure=mem0-alert@backup.service
 
 [Service]
 Type=oneshot

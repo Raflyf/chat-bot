@@ -1,0 +1,10 @@
+[Unit]
+Description=Watchdog harian backup Mem0 VPS (alert Telegram bila stale/gagal)
+
+[Timer]
+OnCalendar=*-*-* 05:00:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
