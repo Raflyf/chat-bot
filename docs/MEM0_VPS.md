@@ -18,8 +18,8 @@ tag `v2.2.1` (commit `94c3fe9`), bukan implementasi custom.
 Direktori utama di VPS:
 
 - `/data/mem0/official/`: `docker-compose.yml`, `Dockerfile`, `.env`, source dashboard hasil build, `admin-credentials.txt`.
-- `/data/mem0/`: `server.py` (deploy gateway), `llm_proxy.py` (deploy proxy fallback), `mem0.env`, `bridge.py` (fallback exec dashboard), `venv/` (runtime Python gateway), `history.db` (legacy).
-- `/data/backups/mem0/`: arsip backup harian baru (termasuk `llm_proxy.py`).
+- `/data/mem0/`: `server.py` (deploy gateway), `llm_proxy.py` (deploy proxy fallback), `mem0.env`, `offsite.env` (konfigurasi backup offsite, mode `0600` `root:root`), `bridge.py` (fallback exec dashboard), `venv/` (runtime Python gateway), `history.db` (legacy).
+- `/data/backups/mem0/`: arsip backup harian baru (termasuk `llm_proxy.py`); salinan terenkripsi diunggah ke Supabase Storage bucket privat `backups` prefix `mem0/`.
 - `/data/backups/`: backup pre-migrasi Qdrant, export memori, dan `legacy-qdrant-20261218/` (arsip direktori Qdrant lama yang sudah tidak dipakai gateway resmi).
 
 ## URL Publik dan Akun
@@ -93,6 +93,84 @@ Verifikasi restore yang pernah dilakukan: ekstrak arsip, restore kedua dump ke c
 `pgvector/pgvector:pg17` sementara, lalu cocokkan jumlah user (`1`), API key (`2`), settings
 (`config_overrides`), request log, dan jumlah memori (`66` saat uji; bertambah sesuai aktivitas).
 Selalu bersihkan container uji setelah selesai.
+
+### Offsite Backup ke Supabase Storage
+
+Selain arsip lokal, `mem0-backup.sh` mengunggah salinan terenkripsi ke Supabase Storage
+(project `fxpgmpospgmdhkssltus.supabase.co`, bucket privat `backups`, prefix `mem0/`) bila
+`/data/mem0/offsite.env` ada. File konfigurasi VPS tersebut berisi `SUPABASE_URL`,
+`SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET=backups`, `SUPABASE_PREFIX=mem0/`,
+`MEM0_BACKUP_PASSPHRASE`, `MEM0_OFFSITE_RETENTION_DAYS=30` (mode `0600`, `root:root`; contoh di
+`scripts/mem0-vps/offsite.env.example`). Nilai secret yang sama (`SUPABASE_URL`,
+`SUPABASE_SERVICE_KEY`, `MEM0_BACKUP_PASSPHRASE`) juga disimpan di `.env` laptop (gitignored)
+untuk restore. `offsite.env` sengaja tidak dimasukkan ke arsip backup.
+
+Alur tiap `mem0-backup.service`:
+
+1. Backup lokal `/data/backups/mem0/mem0-full-YYYYMMDD-HHMMSS.tar.gz` (mode `0600`).
+2. Enkripsi dengan `openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 -salt` memakai
+   `MEM0_BACKUP_PASSPHRASE` -> `mem0-full-...tar.gz.enc` (file sementara dihapus otomatis).
+3. Upload ke `POST {SUPABASE_URL}/storage/v1/object/backups/mem0/<name>.enc` plus sidecar
+   `<name>.enc.sha256` memakai header `apikey` + `Authorization: Bearer <SUPABASE_SERVICE_KEY>`.
+4. Verifikasi listing Supabase (objek ada dan ukuran sama) lalu prune objek `mem0/mem0-full-*`
+   yang lebih tua dari `MEM0_OFFSITE_RETENTION_DAYS` (default 30 hari, batch 50).
+5. `backup.log` mencatat `sha256=<arsip lokal> offsite=ok ...` atau `offsite=failed <ringkasan error>`.
+
+Jika upload offsite gagal, arsip lokal tetap dibuat dan dicatat; `mem0-backup.service` keluar
+dengan status gagal (exit 1) dan pesan error di stderr/journal agar terlihat di monitoring.
+`offsite.env` tidak ikut terunggah ke Supabase maupun ke arsip (passphrase harus disimpan
+terpisah di laptop/password manager).
+
+Restore dari Supabase (di laptop atau VPS; butuh `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, dan
+`MEM0_BACKUP_PASSPHRASE`):
+
+```bash
+# 1) Unduh objek + sidecar (ganti <TS>); cek sha256 terhadap isi .sha256 dari listing Supabase
+curl -fsS -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" \
+  "$SUPABASE_URL/storage/v1/object/authenticated/backups/mem0/mem0-full-<TS>.tar.gz.enc" \
+  -o mem0-full-<TS>.tar.gz.enc
+sha256sum mem0-full-<TS>.tar.gz.enc
+
+# 2) Dekripsi lalu ekstrak
+export MEM0_BACKUP_PASSPHRASE='...'
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -md sha256 \
+  -pass env:MEM0_BACKUP_PASSPHRASE \
+  -in mem0-full-<TS>.tar.gz.enc -out mem0-full-<TS>.tar.gz
+mkdir restore && tar -xzf mem0-full-<TS>.tar.gz -C restore
+
+# 3) Restore ke container Postgres sementara (pgvector/pgvector:pg17; di VPS prefix sudo)
+docker run -d --name mem0-restore-test -e POSTGRES_PASSWORD=restoretest pgvector/pgvector:pg17
+docker cp restore/mem0_app.dump mem0-restore-test:/tmp/mem0_app.dump
+docker cp restore/postgres.dump mem0-restore-test:/tmp/postgres.dump
+docker exec mem0-restore-test psql -U postgres -c 'CREATE DATABASE mem0_app;'
+docker exec mem0-restore-test psql -U postgres -c 'CREATE DATABASE restored_vec;'
+docker exec mem0-restore-test pg_restore -U postgres -d mem0_app --no-owner --no-privileges /tmp/mem0_app.dump
+docker exec mem0-restore-test pg_restore -U postgres -d restored_vec --no-owner --no-privileges /tmp/postgres.dump
+# verifikasi users/api_keys/request_logs/settings di mem0_app dan memories/memories_entities/vector di restored_vec
+# lalu hapus container uji: docker rm -f mem0-restore-test
+```
+
+Catatan: database vektor produksi official memakai database `postgres` (tabel `memories` dan
+`memories_entities`), sedangkan database `mem0_app` menyimpan auth/users/api_keys/settings/request_logs.
+Untuk restore ke stack produksi, restore `mem0_app.dump` ke `mem0_app` dan `postgres.dump` ke
+database `postgres` (atau arahkan vector store ke database hasil restore).
+
+Bukti verifikasi offsite 2026-12-18:
+
+- `mem0-backup.service` manual run sukses: `/data/backups/mem0/mem0-full-20261218-100741.tar.gz`
+  (543056 bytes, sha256 `42641616fbe433ccd55f86441c46940512f9d7d1e99a42af9640a5957291b7f8`),
+  offsite `mem0/mem0-full-20261218-100741.tar.gz.enc` (543088 bytes, sha256
+  `762328cc3714ce341926ac9af3db6751c4f6da3fade0fe7f4f9f282641cfd3ea`) + sidecar `.sha256`;
+  listing Supabase dari VPS dan laptop HTTP 200, ukuran cocok.
+- Download dari Supabase di laptop HTTP 200, SHA256 cocok dengan sidecar; dekripsi dengan OpenSSL
+  3.5.6 + passphrase dari `.env` laptop berhasil; SHA256 arsip hasil dekripsi sama dengan arsip
+  lokal `426416...`; isi 11 file (kedua dump, `history.db` 208896 bytes, config, tanpa `offsite.env`).
+- Restore penuh dari objek Supabase yang diunduh di VPS ke container sementara
+  `pgvector/pgvector:pg17`: SHA cocok, dekripsi rc 0, `pg_restore` kedua dump rc 0; `memories`
+  82, `memories_entities` 23, ekstensi `vector` 1 = sama dengan produksi; `users` 1, `api_keys` 2,
+  `alembic_version` `006`, `config_overrides` berisi `llm_proxy:8010/v1` (2 kemunculan) = sama
+  dengan produksi; `request_logs` 991 vs produksi 1034 (selisih request setelah backup 10:07:41 UTC).
+  Container uji dan direktori sementara sudah dibersihkan.
 
 Catatan prune: pada 2026-12-18 seluruh 584 `request_logs` masih berumur < 30 hari (dibuat
 hari itu saat pengujian), sehingga prune belum menghapus baris. Timer berikutnya akan
@@ -223,6 +301,6 @@ Catatan operasional plugin:
 
 - `scripts/mem0-vps/server.py`: gateway FastAPI.
 - `scripts/mem0-vps/llm_proxy.py`: proxy internal OpenAI-compatible untuk fallback LLM/embedding (rotasi key + fallback model).
-- `scripts/mem0-vps/backup.sh`, `mem0-backup.service`, `mem0-backup.timer`, `mem0-prune-logs.service`, `mem0-prune-logs.timer`: unit backup/prune VPS.
+- `scripts/mem0-vps/backup.sh`, `offsite.env.example`, `mem0-backup.service`, `mem0-backup.timer`, `mem0-prune-logs.service`, `mem0-prune-logs.timer`: unit backup/prune VPS dan contoh konfigurasi backup offsite Supabase.
 - `scripts/mem0-vps/bridge.py`: fallback exec dashboard (tetap dipertahankan).
 - `src/mem0_vps.ts`, `src/api-handlers/mem0.ts`, `src/components/dashboard/Mem0MemoriesPanel.tsx`: klien dan halaman Memori Mem0 di dashboard web.
