@@ -56,9 +56,30 @@ bertahan setelah container `mem0` di-recreate/restart:
 
 Halaman `Configuration` pada dashboard menampilkan provider `openai` dengan model Gemini
 karena proxy berbicara protokol OpenAI-compatible; detail fallback ada di bagian berikutnya.
-Halaman `Categories`, `Webhooks`, `Analytics`, dan `Export` pada dashboard self-hosted memang
-ditandai `PRO` dan terkunci oleh upstream (hanya untuk Mem0 Cloud/Enterprise); ini bukan
-kesalahan konfigurasi.
+Halaman `Categories`, `Webhooks`, `Analytics`, dan `Export` pada dashboard self-hosted sudah
+di-unlock dari gate `PRO` upstream (commit VPS `0230c9a` di `/data/mem0/official/repo`) dan
+berjalan penuh di atas backend self-hosted resmi (gateway meneruskan route baru lewat
+`official_passthrough`):
+
+- `Categories`: `GET/POST /categories`, `DELETE /categories/{name}` — gabungan kategori dari
+  metadata memori (`category`, `categories`) dan definisi custom di
+  `mem0_app.settings['custom_categories']`; badge `PRO` di sidebar dihapus, label grup jadi
+  `FEATURES`.
+- `Webhooks`: `GET/POST/PATCH/DELETE /webhooks`, `POST /webhooks/{id}/test` — tabel
+  `webhooks` (alembic revisi `007`, idempoten), delivery async worker thread dengan
+  `X-Mem0-Signature: sha256=<hmac>` dari secret `whsec_...` (ditampilkan sekali saat create);
+  event `memory.created`, `memory.updated`, `memory.deleted`, `search.performed` dipancarkan
+  dari handler `server/main.py`.
+- `Analytics`: `GET /analytics/overview?window=1h|24h|7d|30d|all` — agregasi `request_logs`
+  (total ops, success rate, avg/p95 latency, timeseries, top paths, status breakdown) plus
+  ringkasan jumlah memori/user.
+- `Export`: `GET /export/memories?format=json|csv|pydantic` — unduh memori (maks 1000) dari
+  vector store; halaman dashboard memakai axios blob + preview sample.
+- Verifikasi deploy 2026-12-18: image `mem0-official-api:2.2.1` dan
+  `mem0-official-dashboard:2.2.1` di-build ulang, alembic `007`, upstream `:8888` + gateway
+  `:8000` + URL publik semua 200, CORS preflight `POST /categories` 200 untuk origin
+  dashboard, 22/22 test endpoint lulus termasuk pengiriman webhook `search.performed`
+  bertanda tangan.
 
 Jika seluruh kandidat fallback proxy gagal (misalnya semua key/model limit bersamaan), plugin
 agent akan mengosongkan slot batch yang gagal dan mengulang flush otomatis pada sesi
@@ -68,7 +89,8 @@ berikutnya (maksimal 5 attempt). Event gateway yang gagal menyimpan detail error
 ## Gateway (`scripts/mem0-vps/server.py`)
 
 - Route official diteruskan transparan ke upstream `127.0.0.1:8888` (status/header dipertahankan):
-  `/auth/*`, `/api-keys*`, `/requests*`, `/configure*`, `/entities`, `/memories*`, `/memories`.
+  `/auth/*`, `/api-keys*`, `/requests*`, `/configure*`, `/entities`, `/memories*`, `/memories`,
+  `/categories*`, `/webhooks*`, `/analytics/*`, `/export/*`.
 - Route Platform auth gateway: `/v1/*`, `/v2/*`, `/v3/*` memakai header `Authorization: Token <MEM0_SERVER_API_KEY>`.
 - `POST /v3/memories/add/` dan `/v1/memories/` dengan `infer=true` bersifat asinkron:
   gateway langsung mengembalikan `event_id: "sync-..."` berstatus `PENDING` lalu menjalankan
