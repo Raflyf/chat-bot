@@ -1,0 +1,8 @@
+[Unit]
+Description=Prune Mem0 request logs older than retention window
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -e REQUEST_LOG_RETENTION_DAYS=30 -e PYTHONPATH=/app mem0-official-mem0-1 python scripts/prune_request_logs.py

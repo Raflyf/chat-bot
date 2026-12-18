@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily prune of Mem0 request logs
+
+[Timer]
+OnCalendar=*-*-* 03:45:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

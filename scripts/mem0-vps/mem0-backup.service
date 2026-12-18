@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup Mem0 official stack (Postgres + history + configs)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mem0-backup.sh
+Nice=10
+IOSchedulingClass=idle
