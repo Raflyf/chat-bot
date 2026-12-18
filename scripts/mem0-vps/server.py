@@ -44,6 +44,218 @@ UPSTREAM_TIMEOUT = float(os.environ.get("MEM0_UPSTREAM_TIMEOUT", "110"))
 ALL_MEMORIES_LIMIT = 1000
 APP_VERSION = "2.2.1-official"
 
+# ---------------------------------------------------------------------------
+# Scope kanonik: nama jelas (user/proyek/harness/pekerjaan), bukan angka/hash
+# ---------------------------------------------------------------------------
+CANONICAL_USER_ID = "rafly"
+WORKSPACE_APP_ID = "rafly-workspace"
+_WILDCARD_RE = re.compile(r"^\*+$")
+
+USER_ID_ALIASES: Dict[str, str] = {
+    "user_e82e08f590f5": CANONICAL_USER_ID,
+    "12763525": CANONICAL_USER_ID,
+    "12758049": CANONICAL_USER_ID,
+    "12763252": "mem0-cloud-demo",
+}
+
+# raw app_id (basename workspace / remote owner-repo) -> nama proyek/work kanonik
+APP_ID_ALIASES: Dict[str, str] = {
+    "project": WORKSPACE_APP_ID,
+    "raflyf-chat-bot": "chat-bot-rebuild",
+    "chat-bot": "chat-bot-rebuild",
+    "raflyf-raflyfporto": "porto-migrasi",
+    "rafly-firmansyah-portfolio": "porto-migrasi",
+    "raflyf-agx-agent": "agx",
+    "raflyf-fotokitablur": "foto_kita_blur_rebuild",
+    "raflyf-livelydesk": "LivelyDesk",
+    "raflyf-openplagiarismchecker": "plagiarism_checker",
+    "raflyf-laser_pointer_ppt": "pointer_PPT",
+    "raflyf-raflyf": "Raflyf",
+    "raflyf-rusthop": "RustHop",
+    "raflyf-snapgent-connector-rebuild": "snapgent-connector-main-rebuild-rust",
+    "raflyf-solar_system": "solarsistem",
+    "raflyf-transparentbar": "transparentbar",
+    "raflyf-wallpaperlive": "WallpaperLive",
+    "raflyf-webcoklat": "webcoklat",
+}
+
+AGENT_ID_ALIASES: Dict[str, str] = {
+    "1268570": "cloud-import",
+    "1268572": "cloud-import",
+}
+
+HARNESS_BY_APPLICATION: Dict[str, str] = {
+    "antigravity": "antigravity",
+    "codex": "codex",
+    "cursor": "cursor",
+    "claude-code": "claude-code",
+    "opencode": "opencode",
+    "dsh": "dsh",
+}
+
+HARNESS_BY_SOURCE: Dict[str, str] = {
+    "antigravity_plugin": "antigravity",
+    "codex_plugin": "codex",
+    "cursor_plugin": "cursor",
+    "claude_code_plugin": "claude-code",
+    "opencode": "opencode",
+    "opencode_plugin": "opencode",
+    "pre-compaction": "opencode",
+    "deepseek_harness": "dsh",
+    "video-studio-sync": "sync",
+    "video_studio_sync": "sync",
+    "cloud-import": "cloud-import",
+    "vps-import": "vps-import",
+}
+
+LIVE_HARNESSES = {"opencode", "antigravity", "codex", "cursor", "claude-code", "dsh"}
+WORK_LABEL_HARNESSES = LIVE_HARNESSES | {"sync"}
+
+
+def _alias_user(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    raw = value.strip()
+    if not raw or _WILDCARD_RE.fullmatch(raw):
+        return raw
+    return USER_ID_ALIASES.get(raw, raw)
+
+
+def _alias_app(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    raw = value.strip()
+    if not raw or _WILDCARD_RE.fullmatch(raw):
+        return raw
+    return APP_ID_ALIASES.get(raw.lower(), raw)
+
+
+def _alias_agent(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    raw = value.strip()
+    if not raw or _WILDCARD_RE.fullmatch(raw):
+        return raw
+    return AGENT_ID_ALIASES.get(raw, raw)
+
+
+def _harness_from_request(request: Request, metadata: Dict[str, Any], body: Dict[str, Any]) -> str:
+    for candidate in (metadata.get("source"), body.get("source")):
+        if isinstance(candidate, str) and candidate.strip():
+            mapped = HARNESS_BY_SOURCE.get(candidate.strip().lower())
+            if mapped:
+                return mapped
+    application = (request.headers.get("x-application") or "").strip().lower()
+    return HARNESS_BY_APPLICATION.get(application, "")
+
+
+def _map_condition_values(value: Any, mapper) -> Any:
+    if isinstance(value, str):
+        return mapper(value)
+    if isinstance(value, list):
+        return [mapper(item) if isinstance(item, str) else item for item in value]
+    if isinstance(value, dict):
+        mapped: Dict[str, Any] = {}
+        for operator, target in value.items():
+            if operator in ("eq", "ne") and isinstance(target, str):
+                mapped[operator] = mapper(target)
+            elif operator in ("in", "nin") and isinstance(target, list):
+                mapped[operator] = [mapper(item) if isinstance(item, str) else item for item in target]
+            else:
+                mapped[operator] = target
+        return mapped
+    return value
+
+
+def _canonicalize_filter_node(node: Any) -> Any:
+    if isinstance(node, list):
+        return [_canonicalize_filter_node(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    rest: Dict[str, Any] = {}
+    run_alternatives: List[Any] = []
+    for key, value in node.items():
+        if key in ("AND", "OR", "NOT"):
+            rest[key] = _canonicalize_filter_node(value)
+        elif key == "metadata" and isinstance(value, dict):
+            rest[key] = _canonicalize_filter_node(value)
+        elif key == "user_id":
+            rest[key] = _map_condition_values(value, _alias_user)
+        elif key == "app_id":
+            rest[key] = _map_condition_values(value, _alias_app)
+        elif key == "agent_id":
+            rest[key] = _map_condition_values(value, _alias_agent)
+        elif key == "run_id" and isinstance(value, str) and value.strip():
+            raw_run = value.strip()
+            # run_id kanonik = label pekerjaan; id sesi asli disimpan di session_id.
+            run_alternatives.append({"OR": [{"run_id": raw_run}, {"session_id": raw_run}]})
+        else:
+            rest[key] = value
+    parts: List[Any] = []
+    if rest:
+        parts.append(rest)
+    parts.extend(run_alternatives)
+    if not parts:
+        return {}
+    if len(parts) == 1:
+        return parts[0]
+    return {"AND": parts}
+
+
+def _is_workspace_app(value: Any) -> bool:
+    if isinstance(value, str):
+        return _alias_app(value) == WORKSPACE_APP_ID
+    if isinstance(value, dict) and isinstance(value.get("eq"), str):
+        return _alias_app(value["eq"]) == WORKSPACE_APP_ID
+    return False
+
+
+def _expand_workspace_app(node: Any) -> Any:
+    """Pencarian dari workspace root (D:\\code\\project) berlaku lintas proyek milik user."""
+    if isinstance(node, list):
+        return [_expand_workspace_app(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    expanded: Dict[str, Any] = {}
+    for key, value in node.items():
+        if key == "app_id" and _is_workspace_app(value):
+            continue
+        if key in ("AND", "OR", "NOT", "metadata"):
+            expanded[key] = _expand_workspace_app(value)
+        else:
+            expanded[key] = value
+    return expanded
+
+
+def _canonicalize_filters(filters: Any) -> Any:
+    """Petakan alias scope lama ke nama kanonik dan buka scope workspace-root."""
+    if not isinstance(filters, dict) or not filters:
+        return filters if isinstance(filters, dict) else {}
+    return _expand_workspace_app(_canonicalize_filter_node(filters))
+
+
+_LEGACY_HASH_AGENT_RE = re.compile(r"^(?:local-.+-[0-9a-f]{10}|[A-Za-z0-9_.-]+-[0-9a-f]{10})$")
+_SESSION_ID_RE = re.compile(
+    r"^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    r"|ses_[A-Za-z0-9_]+|sess[_-][A-Za-z0-9_-]+|\d+)$",
+    re.IGNORECASE,
+)
+
+
+def _is_session_id(value: Any) -> bool:
+    return isinstance(value, str) and bool(_SESSION_ID_RE.match(value.strip()))
+
+
+def _canonical_agent_id(raw: Any, harness: str) -> str:
+    """Agent scope = nama harness; alias angka lama tetap dipetakan."""
+    value = raw.strip() if isinstance(raw, str) else ""
+    if value and not _WILDCARD_RE.fullmatch(value):
+        if value in AGENT_ID_ALIASES:
+            return AGENT_ID_ALIASES[value]
+        if not _LEGACY_HASH_AGENT_RE.match(value):
+            return value
+    return harness or "api"
+
 app = FastAPI(
     title="Mem0 VPS Gateway (Official OSS Server)",
     description=(
@@ -576,9 +788,10 @@ def _platform_search(body: Dict[str, Any]) -> Dict[str, Any]:
             scope_clauses.append({key: value.strip()})
     if scope_clauses:
         combined = [filters] + scope_clauses if filters else scope_clauses
-        original_filters: Dict[str, Any] = combined[0] if len(combined) == 1 else {"AND": combined}
+        raw_combined: Dict[str, Any] = combined[0] if len(combined) == 1 else {"AND": combined}
     else:
-        original_filters = filters
+        raw_combined = filters
+    original_filters = _canonicalize_filters(raw_combined)
 
     dnf = _to_dnf(original_filters)
     if not dnf:
@@ -704,6 +917,7 @@ def stats():
         "total": len(items),
         "sampled": len(items),
         "users": _facets(items, "user_id"),
+        "apps": _facets(items, "app_id"),
         "agents": _facets(items, "agent_id"),
         "runs": _facets(items, "run_id"),
         "latest_at": latest,
@@ -725,7 +939,7 @@ def history(limit: int = Query(20, ge=1, le=100)):
 
 @app.post("/v3/memories/add/", dependencies=[Depends(verify_auth)])
 @app.post("/v1/memories/", dependencies=[Depends(verify_auth)])
-def add_memories(body: Dict[str, Any]):
+def add_memories(body: Dict[str, Any], request: Request):
     messages = body.get("messages")
     if messages is None and isinstance(body.get("text"), str):
         messages = body["text"]
@@ -750,8 +964,8 @@ def add_memories(body: Dict[str, Any]):
     if not clean_messages:
         raise HTTPException(status_code=400, detail="messages is required")
 
-    scope = _extract_scope(body)
-    if not scope:
+    raw_scope = _extract_scope(body)
+    if not raw_scope:
         raise HTTPException(status_code=400, detail="One of user_id, agent_id, run_id is required")
 
     metadata: Dict[str, Any] = {}
@@ -761,6 +975,38 @@ def add_memories(body: Dict[str, Any]):
         value = body.get(key)
         if isinstance(value, str) and value.strip():
             metadata.setdefault(key, value.strip())
+
+    # Normalisasi scope: user -> nama orang, app -> nama proyek, agent -> harness,
+    # run -> label pekerjaan. ID sesi asli tetap disimpan di metadata.session_id.
+    raw_app = metadata.get("app_id")
+    app_id = _alias_app(raw_app) if isinstance(raw_app, str) and raw_app.strip() else WORKSPACE_APP_ID
+    harness = _harness_from_request(request, metadata, body)
+
+    existing_session = metadata.get("session_id") if isinstance(metadata.get("session_id"), str) else ""
+    raw_run = raw_scope.get("run_id")
+    run_value = raw_run.strip() if isinstance(raw_run, str) and raw_run.strip() else ""
+    if run_value and _is_session_id(run_value):
+        run_id = app_id
+        session_id = run_value
+    elif run_value:
+        run_id = run_value
+        session_id = existing_session
+    else:
+        run_id = app_id
+        session_id = existing_session
+
+    scope: Dict[str, str] = {}
+    raw_user = raw_scope.get("user_id")
+    if raw_user:
+        scope["user_id"] = str(_alias_user(raw_user))
+    scope["agent_id"] = _canonical_agent_id(raw_scope.get("agent_id"), harness)
+    scope["run_id"] = run_id
+
+    for key in ("user_id", "agent_id", "run_id", "app_id", "session_id"):
+        metadata.pop(key, None)
+    metadata["app_id"] = app_id
+    if session_id and session_id.strip():
+        metadata["session_id"] = session_id.strip()
 
     parts: List[str] = []
     for key in ("agent_custom_instructions", "custom_instructions"):
@@ -773,8 +1019,7 @@ def add_memories(body: Dict[str, Any]):
 
     payload: Dict[str, Any] = {"messages": clean_messages}
     payload.update(scope)
-    if metadata:
-        payload["metadata"] = metadata
+    payload["metadata"] = metadata
     payload["infer"] = infer = (
         body.get("infer", True) if isinstance(body.get("infer", True), bool) else True
     )
@@ -876,6 +1121,8 @@ def list_memories(request: Request, body: Optional[Dict[str, Any]] = Body(defaul
         value = request.query_params.get(key)
         if isinstance(value, str) and value.strip():
             filters = {"AND": [filters, {key: value.strip()}]} if filters else {key: value.strip()}
+    if filters:
+        filters = _canonicalize_filters(filters)
 
     page = 1
     try:
@@ -949,7 +1196,10 @@ def update_memory(memory_id: str, body: Dict[str, Any]):
             raise HTTPException(status_code=400, detail="text must be non-empty")
         payload["text"] = text
     if isinstance(body.get("metadata"), dict):
-        payload["metadata"] = body["metadata"]
+        md = dict(body["metadata"])
+        if isinstance(md.get("app_id"), str) and md["app_id"].strip():
+            md["app_id"] = _alias_app(md["app_id"])
+        payload["metadata"] = md
     if "expiration_date" in body:
         payload["expiration_date"] = body.get("expiration_date")
     if not payload:
@@ -970,6 +1220,11 @@ def delete_all_memories(request: Request):
     for key in ("user_id", "agent_id", "run_id"):
         value = request.query_params.get(key)
         if value and value != "*":
+            value = value.strip()
+            if key == "user_id":
+                value = str(_alias_user(value))
+            elif key == "agent_id":
+                value = AGENT_ID_ALIASES.get(value, value)
             params[key] = value
     if not params:
         raise HTTPException(status_code=400, detail="One of user_id, agent_id, run_id is required")
@@ -1029,6 +1284,12 @@ def delete_entity(entity_type: str, entity_id: str):
     eid = entity_id.strip()
     if not eid:
         raise HTTPException(status_code=400, detail="entity_id is required")
+    if etype == "app":
+        eid = _alias_app(eid)
+    elif etype == "user":
+        eid = str(_alias_user(eid))
+    elif etype == "agent":
+        eid = AGENT_ID_ALIASES.get(eid, eid)
     if etype == "app":
         # Server resmi tidak memodelkan app_id sebagai entity; hapus memori ber-metadata app_id tsb.
         items = _upstream_all_memories()

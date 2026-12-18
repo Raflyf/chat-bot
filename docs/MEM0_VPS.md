@@ -305,12 +305,63 @@ Bukti verifikasi 2026-12-18:
 - Antigravity evidence DB: `6/6` flush berstatus `semantic-succeeded`; `pending/` kosong;
   operasi flush sukses (termasuk retry setelah kegagalan lama sebelum proxy). File
   `~/.gemini/config/plugins/mem0/mcp_config.json` berisi `CLAUDE_PROJECT_DIR=D:\code\project`
-  (dan `MEM0_CODE_DATA_DIR=C:\Users\RaflyF\.mem0\antigravity-plugin`). Uji stdio `mcp_server.py`
+  (data dir diperbarui di bagian Scope Kanonik). Uji stdio `mcp_server.py`
   dari cwd folder plugin dengan env tersebut: `search_memories(query="mascot_cast")` mengembalikan
   memori `[video-studio Mascot & Cast Canon]` (3285 char), `isError=false`. Proses MCP Antigravity
   di-spawn ulang saat dibutuhkan, jadi pastikan Antigravity di-reload/restart setelah mengubah config.
 - Codex/Cursor evidence DB di laptop belum berisi event (belum ada sesi baru); tidak ada file
   pending handoff yang tertinggal. Claude Code CLI dan Cursor belum terpasang.
+
+## Scope Kanonik dan Migrasi Identitas (2026-12-18)
+
+Identifier scope angka/hash diganti nama jelas yang konsisten di seluruh database, gateway, dan config harness.
+
+| Dimensi | Nilai kanonik | Arti |
+| :--- | :--- | :--- |
+| `user_id` | `rafly` (profil utama), `mem0-cloud-demo` (15 memori sampel globex/acme-labs) | pemilik memori |
+| `app_id` | `rafly-workspace`, `video-studio`, `porto-migrasi`, `chat-bot-rebuild`, `globex-api-client` | proyek/workspace |
+| `agent_id` | `antigravity`, `sync`, `cloud-import`, `vps-import`, `opencode`, `codex`, `cursor`, `claude-code`, `dsh` | harness/asal penulisan |
+| `run_id` | `video-studio`, `porto-migrasi`, `rafly-workspace`, `mem0-vps`, `agent-config`, `profil-karier`, `catatan-umum`, `analisis-workspace`, `demo-import` | pekerjaan aktif |
+
+Distribusi akhir `86` memori (tidak ada yang dihapus):
+
+- User: `rafly` 71, `mem0-cloud-demo` 15.
+- App: `rafly-workspace` 35, `video-studio` 24, `globex-api-client` 15, `porto-migrasi` 9, `chat-bot-rebuild` 3.
+- Agent: `cloud-import` 61, `sync` 20, `antigravity` 4, `vps-import` 1.
+- Run: `video-studio` 24, `demo-import` 15, `profil-karier` 11, `porto-migrasi` 9, `rafly-workspace` 9, `agent-config` 8, `catatan-umum` 4, `analisis-workspace` 3, `mem0-vps` 3.
+- `56` baris `memories_entities` ikut dimigrasikan tanpa konflik (`rafly|sync|video-studio` 18, `rafly|sync|rafly-workspace` 15, `rafly|antigravity|porto-migrasi` 15, `rafly|antigravity|mem0-vps` 8).
+- `session_id` asli (`8da5e14e-5134-4146-9d88-28e20801e7ae`) dipertahankan di metadata 4 memori Antigravity; `run_id` menjadi label pekerjaan. Field lama `project_id`/`organization_id` cloud dihapus, `author` lama menjadi `rafly`.
+
+Backup sebelum migrasi (dibuat dan divalidasi `pg_restore --list`, 27 entri):
+
+- `/data/backups/mem0/pre-scope-migration-20261218-110747.dump` (583.729 byte, SHA-256 `e151799cfb697c0717df6a6bd229ad9ffedbf775ff9321e3bbe4568cfa4856e4`).
+- Backup penuh pra-migrasi: `/data/backups/mem0/mem0-full-20261218-110748.tar.gz`.
+- Backup gateway lama: `/data/backups/mem0/server.py.pre-scope-rename.bak`.
+
+Gateway `scripts/mem0-vps/server.py` (deployed SHA-256 `35986253edcc7895c3996983ea4ecd6bc09201b7193201d260e49ce1400b9bd6`):
+
+- `add_memories`: memetakan alias user/app/agent, mengubah `agent_id` hash (`local-*`/`*-<10hex>`) menjadi nama harness dari `source`/`X-Application`, menjadikan `run_id` label proyek/pekerjaan, dan menyimpan ID sesi di `metadata.session_id`. Default app tanpa konteks (mis. DSH) = `rafly-workspace`.
+- `_platform_search` / `list_memories`: alias lama tetap dilayani (`user_e82e08f590f5`/`12763525`/`12758049` -> `rafly`, `12763252` -> `mem0-cloud-demo`, `project` -> `rafly-workspace`, `Raflyf-chat-bot` -> `chat-bot-rebuild`, `Raflyf-RaflyfPorto` -> `porto-migrasi`, dll.). Filter `app_id=rafly-workspace` dibuka menjadi lintas proyek milik user agar pencarian dari workspace root tidak false-empty. Filter `run_id=<id sesi>` mencocokkan `run_id` atau `metadata.session_id`.
+- `/v1/stats/` sekarang juga mengembalikan facet `apps`.
+
+Config harness yang diperbarui:
+
+- Windows User env: `MEM0_USER_ID=rafly` (tanpa `MEM0_APP_ID` global; app mengikuti proyek).
+- `~/.mem0/config.json`: `defaults.user_id` dan `platform.default_user_id` = `rafly`.
+- `~/.mem0/project_map.json` (baru): map path/remote-hash 15 repo di `D:\code\project` ke nama proyek; root `D:\code\project` -> `rafly-workspace`, `video-studio` -> `video-studio`, `chat-bot-rebuild` -> `chat-bot-rebuild`, `porto-migrasi` -> `porto-migrasi`, dst.
+- Antigravity `~/.gemini/config/plugins/mem0/mcp_config.json`: `MEM0_USER_ID=rafly`, `MEM0_CODE_DATA_DIR=C:\Users\RaflyF\.gemini\antigravity\plugin_data\mem0` (sebelumnya menunjuk folder kosong), `CLAUDE_PROJECT_DIR=D:\code\project`.
+- Codex `~/.codex/config.toml` `[mcp_servers.mem0.env]`: `MEM0_USER_ID=rafly`, `CLAUDE_PROJECT_DIR=D:\code\project`.
+- Cursor `~/.cursor/mcp.json` env mem0: `MEM0_USER_ID=rafly`, `CLAUDE_PROJECT_DIR=D:\code\project`.
+- Claude `~/.claude/settings.json` env: `MEM0_USER_ID=rafly`.
+- DSH `~/.dsh/profiles/desktop/cordis.patch.yml`: `userId: "rafly"`.
+
+Bukti verifikasi pasca-migrasi (gateway `http://127.0.0.1:8000`, 2026-12-18):
+
+- `/v1/stats/` total `86`; facet user/app/agent/run sesuai tabel di atas; 0 sisa scope lama di kolom scope; 0 `project_id`/`organization_id`.
+- 12 kasus pencarian (filter Antigravity lama/baru, memory_core video-studio, OpenCode `Raflyf-chat-bot`/`Raflyf-RaflyfPorto`/`project`, DSH user-only, alias demo `12763252`, sesi lama via `session_id`, `run_id=mem0-vps`, workspace root lintas proyek) semuanya `200` dengan hasil.
+- Uji tulis `infer=false` dengan scope lama (`user_e82e08f590f5`, `agent_id=local-project-508d43bcb8`, `app_id=project`, `run_id=ses_probe_scope_123`) tersimpan sebagai `rafly | rafly-workspace | antigravity | rafly-workspace` dengan `metadata.session_id=ses_probe_scope_123`, ditemukan lewat filter run sesi, lalu dihapus; total kembali `86`.
+- Uji stdio `mcp_server.py` (env `MEM0_USER_ID=rafly`): root Antigravity (`glass blur portfolio landing page`), Codex/Cursor (`Mem0 VPS migration API URL`), cwd `video-studio` (`Mascot Cast Canon`), cwd `porto-migrasi` (`portfolio landing page glass blur`), cwd `chat-bot-rebuild` (`Mem0 VPS migration fallback`) semuanya mengembalikan memori nyata, tanpa `"No matching memories found"`.
+- Jalankan ulang/restart OpenCode, Antigravity, Codex/Cursor/DSH agar proses MCP/hook memuat env dan `project_map.json` baru; alias gateway menjaga proses lama tetap menemukan memori selama transisi.
 
 ## Autostart dan Keepalive
 
