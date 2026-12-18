@@ -80,6 +80,14 @@ berjalan penuh di atas backend self-hosted resmi (gateway meneruskan route baru 
   `:8000` + URL publik semua 200, CORS preflight `POST /categories` 200 untuk origin
   dashboard, 22/22 test endpoint lulus termasuk pengiriman webhook `search.performed`
   bertanda tangan.
+- Audit live terautentikasi 2026-12-18 (pasca-fix `/search`, data produksi tetap 86 memori):
+  49/49 cek lulus. Mencakup login admin + `/auth/me`, list/get/history memori, create/update/delete
+  memori sementara + cleanup, Categories CRUD + cleanup, Webhooks create/patch/test/delete +
+  delivery nyata `memory.created` dengan HMAC-SHA256 valid, Analytics 5 window
+  (`1h|24h|7d|30d|all`), Export `json|csv|pydantic` (format invalid `422`), `/requests`,
+  `/entities`, `/api-keys`, `/configure`, 12 halaman dashboard `200`, dan CORS preflight
+  `/categories`, `/webhooks`, `/analytics/overview`. Fixture sementara (memori, kategori, webhook)
+  sudah dihapus dan total memori terverifikasi kembali `86`.
 
 Jika seluruh kandidat fallback proxy gagal (misalnya semua key/model limit bersamaan), plugin
 agent akan mengosongkan slot batch yang gagal dan mengulang flush otomatis pada sesi
@@ -92,6 +100,11 @@ berikutnya (maksimal 5 attempt). Event gateway yang gagal menyimpan detail error
   `/auth/*`, `/api-keys*`, `/requests*`, `/configure*`, `/entities`, `/memories*`, `/memories`,
   `/categories*`, `/webhooks*`, `/analytics/*`, `/export/*`.
 - Route Platform auth gateway: `/v1/*`, `/v2/*`, `/v3/*` memakai header `Authorization: Token <MEM0_SERVER_API_KEY>`.
+- `POST /search` melayani dua audiens: token gateway (`Token`/`Bearer`/`X-API-Key` yang cocok
+  `MEM0_SERVER_API_KEY`) diproses `_platform_search` (scope ternormalisasi), sedangkan token lain
+  (JWT admin dashboard official) diteruskan ke upstream resmi lewat `official_passthrough` sehingga
+  REST `/search` official tetap berfungsi di URL gateway publik. Token kosong/invalid ditolak `401`
+  oleh upstream. Route `/v1|v2|v3/memories/search/` tetap khusus API token gateway.
 - `POST /v3/memories/add/` dan `/v1/memories/` dengan `infer=true` bersifat asinkron:
   gateway langsung mengembalikan `event_id: "sync-..."` berstatus `PENDING` lalu menjalankan
   ekstraksi di thread background. `infer=false` tetap sinkron.
