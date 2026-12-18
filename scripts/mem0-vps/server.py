@@ -294,16 +294,20 @@ _HOP_BY_HOP_HEADERS = {
 # Auth gateway
 # ---------------------------------------------------------------------------
 
-def verify_auth(request: Request):
+def _request_api_token(request: Request) -> str:
     auth = request.headers.get("authorization", "")
     xkey = request.headers.get("x-api-key", "")
-    token = ""
     if auth.lower().startswith("token "):
-        token = auth[6:].strip()
-    elif auth.lower().startswith("bearer "):
-        token = auth[7:].strip()
-    elif xkey:
-        token = xkey.strip()
+        return auth[6:].strip()
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    if xkey:
+        return xkey.strip()
+    return ""
+
+
+def verify_auth(request: Request):
+    token = _request_api_token(request)
     if not token or not hmac.compare_digest(token, API_TOKEN):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
 
@@ -1104,9 +1108,28 @@ def add_memories(body: Dict[str, Any], request: Request):
 @app.post("/v3/memories/search/", dependencies=[Depends(verify_auth)])
 @app.post("/v2/memories/search/", dependencies=[Depends(verify_auth)])
 @app.post("/v1/memories/search/", dependencies=[Depends(verify_auth)])
-@app.post("/search", dependencies=[Depends(verify_auth)])
 def search_memories(body: Dict[str, Any]):
     return _platform_search(body)
+
+
+@app.post("/search")
+async def search_memories_compat(request: Request):
+    """`/search` melayani dua audiens.
+
+    - Klien Platform/gateway memakai API token gateway -> pencarian ternormalisasi.
+    - Dashboard/admin official memakai JWT Bearer -> diteruskan ke upstream resmi
+      agar endpoint REST `/search` resmi tetap berfungsi lewat gateway publik.
+    """
+    token = _request_api_token(request)
+    if token and hmac.compare_digest(token, API_TOKEN):
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON body")
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=422, detail="JSON object body required")
+        return _platform_search(body)
+    return await official_passthrough("search", request)
 
 
 @app.post("/v3/memories/", dependencies=[Depends(verify_auth)])
