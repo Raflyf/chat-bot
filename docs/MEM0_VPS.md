@@ -390,7 +390,7 @@ token ke dokumen, commit, atau log.
 
 | Harness | Status | Lokasi Konfigurasi | Bukti |
 | :--- | :--- | :--- | :--- |
-| OpenCode | Aktif, terverifikasi end-to-end | `~/.config/opencode/opencode.json`, `~/.config/opencode/vendor/mem0-opencode-plugin` (`@mem0/opencode-plugin` v0.4.1 dipatch ke URL VPS) | 10 tool (`add_memory`, `search_memories`, `get_memories`, dll) + auto-capture dan recall context terbukti; data uji dibersihkan |
+| OpenCode | Aktif, terverifikasi | `~/.config/opencode/opencode.json`, `~/.config/opencode/vendor/mem0-opencode-plugin` (`@mem0/opencode-plugin` v0.4.1 + adapter V2 lokal) | V2 adapter dimuat watcher OpenCode 2.6.3 (`run=66cdccea`, 2026-12-18T11:32:58Z) tanpa error; 10 tool native terdaftar; `search_memories` mengembalikan memori nyata VPS; auto-capture tiap 3 pesan user (`infer=true`) terverifikasi lewat mock gateway (`POST /v3/memories/add/`, `user_id=rafly`, `app_id=project` -> `rafly-workspace`, `metadata.session_id`) |
 | Antigravity | Aktif, terverifikasi | `~/.gemini/config/plugins/mem0` (hooks `PreInvocation`, `PostToolUse`, `Stop`), data dir `~/.gemini/antigravity/plugin_data/mem0` | 50 events terekam; pending handoff `d37acfdc...` berhasil di-recover (`semantic-succeeded`, 2 memori); smoke test baru 2 memori + recall `injectSteps` terisi lalu dibersihkan |
 | Codex CLI/Desktop | Aktif, terverifikasi | `~/.codex/plugins/mem0`, `~/.codex/hooks.json`, `~/.codex/config.toml` (`[mcp_servers.mem0]`, `[hooks.state]` trust 8 hook mem0) | `hooks/list` 23/23 `trusted`; MCP `search_memories` mengembalikan memori; smoke test hook flush `semantic-succeeded` (2 memori), recall `additionalContext` terisi, cleanup 0 |
 | Claude Code CLI | File disiapkan, CLI belum terpasang | `~/.claude/plugins/marketplaces/mem0-plugins`, cache plugin, `~/.claude/settings.json`, data dir `~/.claude/plugins/data/mem0-mem0-plugins` | Hook/perintah diuji manual; belum ada binary `claude` untuk uji aplikasi penuh |
@@ -400,6 +400,22 @@ Catatan operasional plugin:
 
 - Restart aplikasi harness (Antigravity/Codex/OpenCode) setelah mengubah env User Windows
   `MEM0_API_KEY` / `MEM0_API_URL` agar proses baru mewarisi nilai terbaru.
+- OpenCode 2.6.3 memakai loader plugin V2 yang mensyaratkan `export default { id, setup }`.
+  `@mem0/opencode-plugin` 0.4.1 upstream hanya mengekspor plugin V1 `(ctx) => hooks`, sehingga
+  gagal dimuat (`Plugin must export a default definition with an id and an effect or setup function`).
+  Adapter lokal di `~/.config/opencode/vendor/mem0-opencode-plugin/dist/index.js` memanggil logika
+  upstream (`dist/legacy.js`, hasil rename `index.js` asli) dan mendaftarkan hook V2:
+  `prompt` (recall + nudge), `context`/`generate` (injeksi `## Mem0 Memory Context`),
+  `execute.before`/`execute.after`, `compaction`, serta 10 tool via `ctx.tool.transform`.
+  Tutup/restart OpenCode bila hot-reload watcher tidak memuat ulang; backup upstream 0.4.1 ada di
+  `%TEMP%\opencode\mem0-opencode-plugin-v044-backup\`.
+- Perilaku auto-memory OpenCode (setelah plugin V2 dimuat): setiap prompt user mencari memori
+  relevan; pada pesan user ke-3 (`msgCount % 3 === 0`, teks >= 10 karakter) plugin memanggil
+  `mem0.add(..., { user_id, app_id, metadata: { type: "auto_capture", source: "opencode",
+  session_id, branch }, infer: true })`; setiap 5 pesan menambah arahan `add_memory`; saat compaction
+  menyimpan ringkasan sesi (`type: "session_state"`, `infer: true`). Pesan sebelum plugin dimuat
+  tidak di-capture retroaktif. Gateway memetakan `source: opencode` -> `agent_id: opencode`,
+  `app_id: project` -> `rafly-workspace`, `run_id` = label app, dan `metadata.session_id` dipertahankan.
 - Plugin plugin v0.3.3 membatasi flush 5 attempt per packet dan menyimpan handoff di
   `<plugin_data_dir>/pending/`; handoff yang gagal di-retry saat `session-start` berikutnya.
 - Codex hooks memakai path absolut Python Windows dan `--plugin-data-dir C:\Users\RaflyF\.mem0\codex-plugin`;
@@ -409,8 +425,10 @@ Catatan operasional plugin:
   - `codex mcp list` / `codex mcp get mem0`
   - Buka `codex app-server` lalu panggil `hooks/list` untuk memastikan semua hook `trusted`.
 - Data uji/smoke plugin selalu dihapus setelah verifikasi (`DELETE /v1/memories/?user_id=...`).
-  Memori produksi saat audit 2026-12-18: 86 item (61 legacy hasil migrasi + 25 scope
-  `user_e82e08f590f5`; tidak ada sisa scope test/smoke).
+  Memori produksi pasca-migrasi scope kanonik 2026-12-18: 86 item (`user_id=rafly` 71,
+  `user_id=mem0-cloud-demo` 15; `app_id`: `rafly-workspace` 35, `video-studio` 24,
+  `globex-api-client` 15, `porto-migrasi` 9, `chat-bot-rebuild` 3); tidak ada sisa scope test/smoke
+  maupun identifier angka/hash di field scope.
 
 ## File Repo Terkait
 
