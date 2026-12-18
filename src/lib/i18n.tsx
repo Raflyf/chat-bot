@@ -128,6 +128,13 @@ export const DICTIONARY: Record<Lang, Record<string, string>> = {
     'dash.bb.btnResume': 'Resume / Aktifkan VPS',
     'dash.bb.btnCheck': 'Cek Status VPS Sekarang',
     'dash.bb.activityTitle': 'AKTIVITAS TERAKHIR',
+    'dash.mem0.title': 'Mem0 Memory & VPS Sekunder',
+    'dash.mem0.subtitle': 'Pemantau server Mem0 OSS (Qdrant + 8 Gemini key), Auto-Ping, dan auto-resume VPS InstaBox.',
+    'dash.mem0.cardVps': 'VPS MEM0',
+    'dash.mem0.cardBot': 'SERVER MEM0',
+    'dash.mem0.cardMem': 'EMBEDDER / DB',
+    'dash.mem0.cardUptime': 'CEK & RIWAYAT',
+    'dash.mem0.autoResumeLabel': 'Mode Resume VPS Mem0',
 
     // Pool, Upstream, WebSearch, Matrix, Dataset
     'dash.pool.title': 'Pemakaian Pool API Key',
@@ -269,6 +276,13 @@ export const DICTIONARY: Record<Lang, Record<string, string>> = {
     'dash.bb.btnResume': 'Resume / Start VPS',
     'dash.bb.btnCheck': 'Check VPS Status Now',
     'dash.bb.activityTitle': 'RECENT ACTIVITY',
+    'dash.mem0.title': 'Mem0 Memory & Secondary VPS',
+    'dash.mem0.subtitle': 'Mem0 OSS server monitor (Qdrant + 8 Gemini keys), Auto-Ping, and remote InstaBox VPS recovery.',
+    'dash.mem0.cardVps': 'MEM0 VPS',
+    'dash.mem0.cardBot': 'MEM0 SERVER',
+    'dash.mem0.cardMem': 'EMBEDDER / DB',
+    'dash.mem0.cardUptime': 'CHECKS & HISTORY',
+    'dash.mem0.autoResumeLabel': 'Mem0 VPS Auto-Resume',
 
     'dash.pool.title': 'API Key Pool Usage',
     'dash.pool.allStatus': 'All statuses',

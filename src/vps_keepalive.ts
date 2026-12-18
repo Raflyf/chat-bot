@@ -24,8 +24,10 @@ import { db } from './db.js';
 import { config } from './env.js';
 
 export const KEEPALIVE_STATE_FILENAME = '__vps_keepalive_state.json';
+export const MEM0_KEEPALIVE_STATE_FILENAME = '__mem0_keepalive_state.json';
 /** Satu lease stabil: renewing lease ID yang sama tidak menumpuk lease baru. */
 export const KEEPALIVE_LEASE_ID = 'baileys-bot-keepalive';
+export const MEM0_KEEPALIVE_LEASE_ID = 'mem0-vps-keepalive';
 export const MIN_KEEPALIVE_INTERVAL_SECS = 60;
 export const MAX_KEEPALIVE_LEASE_TTL_SECS = 3600;
 const LEASE_TTL_MIN_SECS = 30;
@@ -95,11 +97,11 @@ export interface KeepaliveRunResult {
   state: VpsKeepaliveState;
 }
 
-let memState: VpsKeepaliveState | null = null;
+const memStates = new Map<string, VpsKeepaliveState>();
 
 /** Reset cache in-memory untuk isolasi unit test. */
 export function resetVpsKeepaliveUntukTest(): void {
-  memState = null;
+  memStates.clear();
 }
 
 function asRecord(val: unknown): Record<string, unknown> | null {
@@ -229,33 +231,39 @@ export function normalizeKeepaliveState(raw: unknown): VpsKeepaliveState {
   };
 }
 
-export async function bacaKeepaliveState(): Promise<VpsKeepaliveState | null> {
+export async function bacaKeepaliveState(
+  filename = KEEPALIVE_STATE_FILENAME,
+): Promise<VpsKeepaliveState | null> {
   const c = db();
-  if (!c) return memState ? { ...memState } : null;
+  const cached = memStates.get(filename);
+  if (!c) return cached ? { ...cached } : null;
   try {
     const { data, error } = await c
       .from('whatsapp_sessions')
       .select('content')
-      .eq('filename', KEEPALIVE_STATE_FILENAME)
+      .eq('filename', filename)
       .maybeSingle();
     if (error || !data?.content) {
-      return memState ? { ...memState } : null;
+      return cached ? { ...cached } : null;
     }
     const parsed = normalizeKeepaliveState(JSON.parse(String(data.content)));
-    memState = parsed;
+    memStates.set(filename, parsed);
     return { ...parsed };
   } catch {
-    return memState ? { ...memState } : null;
+    return cached ? { ...cached } : null;
   }
 }
 
-export async function simpanKeepaliveState(state: VpsKeepaliveState): Promise<void> {
-  memState = { ...state };
+export async function simpanKeepaliveState(
+  state: VpsKeepaliveState,
+  filename = KEEPALIVE_STATE_FILENAME,
+): Promise<void> {
+  memStates.set(filename, { ...state });
   const c = db();
   if (!c) return;
   try {
     const { error } = await c.from('whatsapp_sessions').upsert({
-      filename: KEEPALIVE_STATE_FILENAME,
+      filename,
       content: JSON.stringify(state),
       updated_at: new Date().toISOString(),
     });

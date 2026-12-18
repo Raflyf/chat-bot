@@ -12,7 +12,7 @@ import type { VpsSnapshotView } from '@/types/dashboard';
 import { useI18n } from '@/lib/i18n';
 
 interface VpsControlDeckProps {
-  kind?: 'baileys';
+  kind?: 'baileys' | 'mem0';
   token: string;
   refreshSignal: number;
   onAuthLost: () => void;
@@ -103,7 +103,7 @@ export function VpsControlDeck({
     async (showErr = false) => {
       if (!token) return;
       try {
-        const res = await fetch('/api/baileys-backup', {
+        const res = await fetch(`/api/baileys-backup?kind=${encodeURIComponent(kind)}`, {
           method: 'GET',
           headers: { 'x-admin-token': token, Authorization: `Bearer ${token}` },
           cache: 'no-store',
@@ -133,7 +133,7 @@ export function VpsControlDeck({
         }
       }
     },
-    [isEn, onAuthLost, token],
+    [isEn, kind, onAuthLost, token],
   );
 
   useEffect(() => {
@@ -183,7 +183,7 @@ export function VpsControlDeck({
             'x-admin-token': token,
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ action, ...extra }),
+          body: JSON.stringify({ action, kind, ...extra }),
         });
         if (res.status === 401) {
           onAuthLost();
@@ -228,7 +228,7 @@ export function VpsControlDeck({
         setInFlight(null);
       }
     },
-    [isEn, onAuthLost, scheduleFastPoll, token],
+    [isEn, kind, onAuthLost, scheduleFastPoll, token],
   );
 
   // Auto-ping timer when browser tab is open & VPS running & keepalive enabled
@@ -291,14 +291,30 @@ export function VpsControlDeck({
               id={`${kind}-deck-title`}
               className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--ink)]"
             >
-              {t('dash.bb.title')}
+              {t(kind === 'mem0' ? 'dash.mem0.title' : 'dash.bb.title')}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-              {t('dash.bb.subtitle')}
+              {t(kind === 'mem0' ? 'dash.mem0.subtitle' : 'dash.bb.subtitle')}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          {kind === 'mem0' ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`rounded-md px-2.5 py-1 text-[11px] font-bold ${
+                  isRunning
+                    ? 'bg-[var(--ok-soft)] text-[var(--ok)]'
+                    : 'bg-[var(--surface-sunken)] text-[var(--ink-muted)]'
+                }`}
+              >
+                {isRunning ? 'MEM0 OSS ACTIVE' : 'MEM0 STANDBY'}
+              </span>
+              <span className="rounded-md bg-[var(--surface-sunken)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ink-muted)]">
+                8x Gemini Keys
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={`rounded-md px-2.5 py-1 text-[11px] font-bold ${
                 snapshot?.failoverActiveNow
@@ -330,13 +346,14 @@ export function VpsControlDeck({
               {snapshot?.desktopOnline ? 'Laptop Online' : 'Laptop Offline'}
             </span>
           </div>
+          )}
         </div>
 
         {/* 4 Status Readouts with tactile hover lift */}
         <div className="mt-2 grid grid-cols-2 gap-3 xl:grid-cols-4">
           <motion.div whileHover={{ y: -3 }} transition={SPRING_TACTILE} className="rounded-xl bg-[var(--bg)] p-3.5">
             <div className="text-xs font-semibold text-[var(--ink-muted)]">
-              {t('dash.bb.cardVps')}
+              {t(kind === 'mem0' ? 'dash.mem0.cardVps' : 'dash.bb.cardVps')}
             </div>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
@@ -361,53 +378,71 @@ export function VpsControlDeck({
 
           <motion.div whileHover={{ y: -3 }} transition={SPRING_TACTILE} className="rounded-xl bg-[var(--bg)] p-3.5">
             <div className="text-xs font-semibold text-[var(--ink-muted)]">
-              {t('dash.bb.cardBot')}
+              {t(kind === 'mem0' ? 'dash.mem0.cardBot' : 'dash.bb.cardBot')}
             </div>
             <div className="mt-1 text-base font-bold tabular-nums text-[var(--ink)]">
-              {snapshot?.failoverActiveNow && snapshot?.desktop?.childNodePid
-                ? `PID ${snapshot.desktop.childNodePid}`
-                : snapshot?.desktopOnline
-                  ? 'STANDBY'
-                  : 'CLOUD'}
+              {kind === 'mem0'
+                ? isRunning
+                  ? 'ONLINE'
+                  : 'OFFLINE'
+                : snapshot?.failoverActiveNow && snapshot?.desktop?.childNodePid
+                  ? `PID ${snapshot.desktop.childNodePid}`
+                  : snapshot?.desktopOnline
+                    ? 'STANDBY'
+                    : 'CLOUD'}
             </div>
             <div className="mt-0.5 truncate text-xs text-[var(--ink-muted)]">
-              {snapshot?.desktopOnline
-                ? isEn
-                  ? 'RAM saved'
-                  : 'Hemat RAM'
-                : isEn
-                  ? 'Cloud monitor'
-                  : 'Pantau cloud'}
+              {kind === 'mem0'
+                ? 'FastAPI :8000'
+                : snapshot?.desktopOnline
+                  ? isEn
+                    ? 'RAM saved'
+                    : 'Hemat RAM'
+                  : isEn
+                    ? 'Cloud monitor'
+                    : 'Pantau cloud'}
             </div>
           </motion.div>
 
           <motion.div whileHover={{ y: -3 }} transition={SPRING_TACTILE} className="rounded-xl bg-[var(--bg)] p-3.5">
             <div className="text-xs font-semibold text-[var(--ink-muted)]">
-              {t('dash.bb.cardMem')}
+              {t(kind === 'mem0' ? 'dash.mem0.cardMem' : 'dash.bb.cardMem')}
             </div>
             <div className="mt-1 text-base font-bold text-[var(--ink)] tabular-nums">
-              {snapshot?.desktop ? formatKbAsMb(snapshot.desktop.appPrivateKb) : '0 MB'}
+              {kind === 'mem0'
+                ? 'Qdrant'
+                : snapshot?.desktop
+                  ? formatKbAsMb(snapshot.desktop.appPrivateKb)
+                  : '0 MB'}
             </div>
             <div className="mt-0.5 text-xs text-[var(--ink-muted)]">
-              {snapshot?.desktopOnline && snapshot?.desktop
-                ? `Node: ${formatKbAsMb(snapshot.desktop.nodePrivateKb)}`
-                : isEn
-                  ? 'No local PID'
-                  : 'Proses off'}
+              {kind === 'mem0'
+                ? 'MiniLM-L6-v2 · 384d'
+                : snapshot?.desktopOnline && snapshot?.desktop
+                  ? `Node: ${formatKbAsMb(snapshot.desktop.nodePrivateKb)}`
+                  : isEn
+                    ? 'No local PID'
+                    : 'Proses off'}
             </div>
           </motion.div>
 
           <motion.div whileHover={{ y: -3 }} transition={SPRING_TACTILE} className="rounded-xl bg-[var(--bg)] p-3.5">
             <div className="text-xs font-semibold text-[var(--ink-muted)]">
-              {t('dash.bb.cardUptime')}
+              {t(kind === 'mem0' ? 'dash.mem0.cardUptime' : 'dash.bb.cardUptime')}
             </div>
             <div className="mt-1 text-base font-bold text-[var(--ink)] tabular-nums">
-              {snapshot?.desktopOnline && snapshot?.desktop
-                ? formatCompactDuration(snapshot.desktop.uptimeSecs + nowSecOffset, isEn)
-                : 'Offline'}
+              {kind === 'mem0'
+                ? isRunning
+                  ? 'Active'
+                  : 'Paused'
+                : snapshot?.desktopOnline && snapshot?.desktop
+                  ? formatCompactDuration(snapshot.desktop.uptimeSecs + nowSecOffset, isEn)
+                  : 'Offline'}
             </div>
             <div className="mt-0.5 text-xs text-[var(--ink-muted)]">
-              {`Web ${snapshot?.webChecksCount || 0}x · Failover ${snapshot?.desktop?.failoverCount || 0}x`}
+              {kind === 'mem0'
+                ? `Web ${snapshot?.webChecksCount || 0}x · Pings ${ka?.pingCount ?? 0}`
+                : `Web ${snapshot?.webChecksCount || 0}x · Failover ${snapshot?.desktop?.failoverCount || 0}x`}
             </div>
           </motion.div>
         </div>
@@ -419,7 +454,7 @@ export function VpsControlDeck({
             <div className="flex items-center justify-between gap-3 rounded-lg bg-[var(--surface)]/75 p-3">
               <div>
                 <div className="text-sm font-semibold text-[var(--ink)]">
-                  {t('dash.bb.autoResumeLabel')}
+                  {t(kind === 'mem0' ? 'dash.mem0.autoResumeLabel' : 'dash.bb.autoResumeLabel')}
                 </div>
                 <p className="text-xs text-[var(--ink-muted)]">
                   {snapshot?.autoResumeEnabled
@@ -491,22 +526,24 @@ export function VpsControlDeck({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--surface)]/75 p-3">
-              <span className="text-xs font-medium text-[var(--ink-muted)]">
-                {t('dash.bb.desktopLabel')}
-              </span>
-              <motion.a
-                whileHover={{ y: -1 }}
-                whileTap={{ scale: 0.96 }}
-                transition={SPRING_TACTILE}
-                href={snapshot?.installerReleaseUrl || RELEASE_FALLBACK_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center rounded-md bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)]"
-              >
-                {t('dash.bb.downloadMsi')}
-              </motion.a>
-            </div>
+            {kind === 'baileys' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[var(--surface)]/75 p-3">
+                <span className="text-xs font-medium text-[var(--ink-muted)]">
+                  {t('dash.bb.desktopLabel')}
+                </span>
+                <motion.a
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_TACTILE}
+                  href={snapshot?.installerReleaseUrl || RELEASE_FALLBACK_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center rounded-md bg-[var(--bg)] px-3 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-sunken)]"
+                >
+                  {t('dash.bb.downloadMsi')}
+                </motion.a>
+              </div>
+            )}
 
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-2 pt-1">

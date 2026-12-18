@@ -18,14 +18,19 @@ import {
   defaultKeepaliveState,
   getKeepaliveConfig,
   jalankanKeepaliveVps,
+  MEM0_KEEPALIVE_LEASE_ID,
+  MEM0_KEEPALIVE_STATE_FILENAME,
   releaseVpsActivityLease,
   setKeepaliveEnabled,
+  simpanKeepaliveState,
   type KeepaliveSource,
   type VpsKeepaliveState,
 } from './vps_keepalive.js';
 
 export const BAILEYS_BACKUP_CLOUD_FILENAME = '__baileys_backup_state.json';
+export const MEM0_VPS_CLOUD_FILENAME = '__mem0_vps_state.json';
 export const BAILEYS_BACKUP_DESKTOP_FILENAME = '__baileys_backup_desktop.json';
+export type VpsKind = 'baileys' | 'mem0';
 export const DESKTOP_HEARTBEAT_TTL_SECS = 95;
 export const BAILEYS_BACKUP_RELEASE_URL =
   'https://github.com/Raflyf/chat-bot/releases/tag/baileys-backup-latest';
@@ -176,6 +181,7 @@ export interface BaileysBackupDeps {
   apiKey?: string;
   machineId?: string;
   apiBase?: string;
+  leaseId?: string;
   installerReleaseUrl?: string;
   readCloudAndDesktop?: () => Promise<{
     cloud: BaileysBackupCloudState;
@@ -187,12 +193,12 @@ export interface BaileysBackupDeps {
   writeKeepaliveState?: (state: VpsKeepaliveState) => Promise<void>;
 }
 
-let memCloudState: BaileysBackupCloudState | null = null;
+const memCloudStates = new Map<string, BaileysBackupCloudState>();
 let memDesktopState: BaileysBackupDesktopState | null = null;
 
 /** Reset cache in-memory untuk isolasi unit test. */
 export function resetBaileysBackupWebUntukTest(): void {
-  memCloudState = null;
+  memCloudStates.clear();
   memDesktopState = null;
 }
 
@@ -500,44 +506,52 @@ function normalizeDesktopState(raw: unknown): BaileysBackupDesktopState | null {
   };
 }
 
-export async function bacaCloudDanDesktopState(): Promise<{
+export async function bacaCloudDanDesktopState(
+  cloudFilename = BAILEYS_BACKUP_CLOUD_FILENAME,
+  includeDesktop = true,
+): Promise<{
   cloud: BaileysBackupCloudState;
   desktop: BaileysBackupDesktopState | null;
 }> {
+  const cachedCloud = memCloudStates.get(cloudFilename);
   const c = db();
   if (!c) {
     return {
-      cloud: memCloudState ? { ...memCloudState, recentEvents: [...memCloudState.recentEvents] } : defaultCloudState(),
-      desktop: memDesktopState ? { ...memDesktopState } : null,
+      cloud: cachedCloud ? { ...cachedCloud, recentEvents: [...cachedCloud.recentEvents] } : defaultCloudState(),
+      desktop: includeDesktop && memDesktopState ? { ...memDesktopState } : null,
     };
   }
 
   try {
+    const filenames = includeDesktop
+      ? [cloudFilename, BAILEYS_BACKUP_DESKTOP_FILENAME]
+      : [cloudFilename];
     const { data, error } = await c
       .from('whatsapp_sessions')
       .select('filename, content')
-      .in('filename', [BAILEYS_BACKUP_CLOUD_FILENAME, BAILEYS_BACKUP_DESKTOP_FILENAME]);
+      .in('filename', filenames);
 
     if (error || !Array.isArray(data)) {
       return {
-        cloud: memCloudState ? { ...memCloudState, recentEvents: [...memCloudState.recentEvents] } : defaultCloudState(),
-        desktop: memDesktopState ? { ...memDesktopState } : null,
+        cloud: cachedCloud ? { ...cachedCloud, recentEvents: [...cachedCloud.recentEvents] } : defaultCloudState(),
+        desktop: includeDesktop && memDesktopState ? { ...memDesktopState } : null,
       };
     }
 
-    let cloud = memCloudState ? { ...memCloudState, recentEvents: [...memCloudState.recentEvents] } : defaultCloudState();
-    let desktop: BaileysBackupDesktopState | null = memDesktopState ? { ...memDesktopState } : null;
+    let cloud = cachedCloud ? { ...cachedCloud, recentEvents: [...cachedCloud.recentEvents] } : defaultCloudState();
+    let desktop: BaileysBackupDesktopState | null =
+      includeDesktop && memDesktopState ? { ...memDesktopState } : null;
 
     for (const row of data as Array<{ filename: string; content: string }>) {
       if (!row?.content) continue;
-      if (row.filename === BAILEYS_BACKUP_CLOUD_FILENAME) {
+      if (row.filename === cloudFilename) {
         try {
           cloud = normalizeCloudState(JSON.parse(String(row.content)));
-          memCloudState = cloud;
+          memCloudStates.set(cloudFilename, cloud);
         } catch {
           // ignore corrupt json
         }
-      } else if (row.filename === BAILEYS_BACKUP_DESKTOP_FILENAME) {
+      } else if (includeDesktop && row.filename === BAILEYS_BACKUP_DESKTOP_FILENAME) {
         try {
           desktop = normalizeDesktopState(JSON.parse(String(row.content)));
           memDesktopState = desktop;
@@ -550,19 +564,22 @@ export async function bacaCloudDanDesktopState(): Promise<{
     return { cloud, desktop };
   } catch {
     return {
-      cloud: memCloudState ? { ...memCloudState, recentEvents: [...memCloudState.recentEvents] } : defaultCloudState(),
-      desktop: memDesktopState ? { ...memDesktopState } : null,
+      cloud: cachedCloud ? { ...cachedCloud, recentEvents: [...cachedCloud.recentEvents] } : defaultCloudState(),
+      desktop: includeDesktop && memDesktopState ? { ...memDesktopState } : null,
     };
   }
 }
 
-export async function simpanCloudState(state: BaileysBackupCloudState): Promise<void> {
-  memCloudState = { ...state, recentEvents: [...state.recentEvents] };
+export async function simpanCloudState(
+  state: BaileysBackupCloudState,
+  cloudFilename = BAILEYS_BACKUP_CLOUD_FILENAME,
+): Promise<void> {
+  memCloudStates.set(cloudFilename, { ...state, recentEvents: [...state.recentEvents] });
   const c = db();
   if (!c) return;
   try {
     const { error } = await c.from('whatsapp_sessions').upsert({
-      filename: BAILEYS_BACKUP_CLOUD_FILENAME,
+      filename: cloudFilename,
       content: JSON.stringify(state),
       updated_at: new Date().toISOString(),
     });
@@ -575,6 +592,20 @@ export async function simpanCloudState(state: BaileysBackupCloudState): Promise<
       String((err as Error)?.message ?? err).slice(0, 120),
     );
   }
+}
+
+export function getVpsDepsForKind(kind: VpsKind = 'baileys'): BaileysBackupDeps {
+  if (kind !== 'mem0') return {};
+  return {
+    apiKey: config.mem0InstaboxApiKey,
+    machineId: config.mem0InstaboxMachineId,
+    apiBase: config.instaboxApiBase,
+    leaseId: MEM0_KEEPALIVE_LEASE_ID,
+    readCloudAndDesktop: () => bacaCloudDanDesktopState(MEM0_VPS_CLOUD_FILENAME, false),
+    writeCloudState: (state) => simpanCloudState(state, MEM0_VPS_CLOUD_FILENAME),
+    readKeepaliveState: () => bacaKeepaliveState(MEM0_KEEPALIVE_STATE_FILENAME),
+    writeKeepaliveState: (state) => simpanKeepaliveState(state, MEM0_KEEPALIVE_STATE_FILENAME),
+  };
 }
 
 function resolveCreds(deps: BaileysBackupDeps = {}) {
@@ -1536,6 +1567,7 @@ export async function runManualVpsKeepalive(
     apiKey: deps.apiKey,
     machineId: deps.machineId,
     apiBase: deps.apiBase,
+    leaseId: deps.leaseId,
     fetchImpl: deps.fetchImpl,
     readState: deps.readKeepaliveState,
     writeState: deps.writeKeepaliveState,

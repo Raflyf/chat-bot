@@ -6,12 +6,14 @@ import {
 } from '../admin_auth.js';
 import {
   getBaileysBackupSnapshot,
+  getVpsDepsForKind,
   runManualVpsCheck,
   runManualVpsKeepalive,
   runManualVpsResume,
   setAutoResumeMode,
   setKeepaliveMode,
   type BaileysBackupDeps,
+  type VpsKind,
 } from '../baileys_backup_web.js';
 import { cekRateLimit } from '../rate_limit.js';
 
@@ -50,20 +52,29 @@ function parsePlainObjectBody(rawBody: unknown): Record<string, unknown> | null 
   return null;
 }
 
+function resolveKind(req: VercelRequest, body: Record<string, unknown> | null): VpsKind {
+  const fromQuery = typeof req.query?.kind === 'string' ? req.query.kind.trim().toLowerCase() : '';
+  const fromBody = typeof body?.kind === 'string' ? body.kind.trim().toLowerCase() : '';
+  const raw = fromBody || fromQuery;
+  return raw === 'mem0' ? 'mem0' : 'baileys';
+}
+
 export function createBaileysBackupHandler(deps: BaileysBackupHandlerDeps = {}) {
   const verifyToken = deps.verifyToken ?? verifySessionToken;
   const extractToken = deps.extractToken ?? extractSessionToken;
   const getIp = deps.getIp ?? getClientIp;
   const rateLimit = deps.rateLimit ?? cekRateLimit;
   const svcDeps = deps.serviceDeps ?? {};
-  const getSnapshot = deps.getSnapshot ?? (() => getBaileysBackupSnapshot(svcDeps));
-  const manualCheck = deps.manualCheck ?? (() => runManualVpsCheck(svcDeps));
-  const manualResume = deps.manualResume ?? (() => runManualVpsResume(svcDeps));
+  const depsFor = (kind: VpsKind): BaileysBackupDeps =>
+    kind === 'mem0' ? { ...getVpsDepsForKind('mem0'), ...svcDeps } : svcDeps;
+  const getSnapshot = deps.getSnapshot ?? ((kind: VpsKind = 'baileys') => getBaileysBackupSnapshot(depsFor(kind)));
+  const manualCheck = deps.manualCheck ?? ((kind: VpsKind = 'baileys') => runManualVpsCheck(depsFor(kind)));
+  const manualResume = deps.manualResume ?? ((kind: VpsKind = 'baileys') => runManualVpsResume(depsFor(kind)));
   const manualKeepalive =
-    deps.manualKeepalive ?? ((force?: boolean) => runManualVpsKeepalive(svcDeps, force));
-  const setAutoMode = deps.setAutoMode ?? ((enabled: boolean) => setAutoResumeMode(enabled, svcDeps));
+    deps.manualKeepalive ?? ((force?: boolean, kind: VpsKind = 'baileys') => runManualVpsKeepalive(depsFor(kind), force));
+  const setAutoMode = deps.setAutoMode ?? ((enabled: boolean, kind: VpsKind = 'baileys') => setAutoResumeMode(enabled, depsFor(kind)));
   const setKeepalive =
-    deps.setKeepalive ?? ((enabled: boolean) => setKeepaliveMode(enabled, svcDeps));
+    deps.setKeepalive ?? ((enabled: boolean, kind: VpsKind = 'baileys') => setKeepaliveMode(enabled, depsFor(kind)));
 
   return async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -102,7 +113,8 @@ export function createBaileysBackupHandler(deps: BaileysBackupHandlerDeps = {}) 
           return;
         }
 
-        const result = await getSnapshot();
+        const kind = resolveKind(req, null);
+        const result = await (getSnapshot as (k?: VpsKind) => ReturnType<typeof getBaileysBackupSnapshot>)(kind);
         res.status(200).json(result);
         return;
       }
@@ -123,6 +135,7 @@ export function createBaileysBackupHandler(deps: BaileysBackupHandlerDeps = {}) 
         return;
       }
 
+      const kind = resolveKind(req, body);
       const action = typeof body.action === 'string' ? body.action.trim().toLowerCase() : '';
       if (
         action !== 'check' &&
@@ -139,7 +152,7 @@ export function createBaileysBackupHandler(deps: BaileysBackupHandlerDeps = {}) 
       }
 
       if (action === 'check') {
-        const result = await manualCheck();
+        const result = await (manualCheck as (k?: VpsKind) => ReturnType<typeof runManualVpsCheck>)(kind);
         res.status(200).json(result);
         return;
       }
@@ -155,7 +168,7 @@ export function createBaileysBackupHandler(deps: BaileysBackupHandlerDeps = {}) 
           return;
         }
 
-        const result = await manualKeepalive(body.auto !== true);
+        const result = await (manualKeepalive as (f?: boolean, k?: VpsKind) => ReturnType<typeof runManualVpsKeepalive>)(body.auto !== true, kind);
         res.status(result.httpStatus).json({
           ok: result.ok,
           attempted: result.attempted,
@@ -175,7 +188,7 @@ export function createBaileysBackupHandler(deps: BaileysBackupHandlerDeps = {}) 
           return;
         }
 
-        const result = await setKeepalive(body.keepaliveEnabled);
+        const result = await (setKeepalive as (e: boolean, k?: VpsKind) => ReturnType<typeof setKeepaliveMode>)(body.keepaliveEnabled, kind);
         res.status(200).json(result);
         return;
       }
@@ -191,7 +204,7 @@ export function createBaileysBackupHandler(deps: BaileysBackupHandlerDeps = {}) 
           return;
         }
 
-        const result = await manualResume();
+        const result = await (manualResume as (k?: VpsKind) => ReturnType<typeof runManualVpsResume>)(kind);
         res.status(result.httpStatus).json({
           ok: result.ok,
           status: result.status,
@@ -212,7 +225,7 @@ export function createBaileysBackupHandler(deps: BaileysBackupHandlerDeps = {}) 
         return;
       }
 
-      const result = await setAutoMode(body.autoResumeEnabled);
+      const result = await (setAutoMode as (e: boolean, k?: VpsKind) => ReturnType<typeof setAutoResumeMode>)(body.autoResumeEnabled, kind);
       res.status(200).json(result);
     } catch {
       res.status(500).json({

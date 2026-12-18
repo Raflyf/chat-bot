@@ -722,6 +722,12 @@ export function DashboardView() {
                       refreshSignal={refreshSignal}
                       onAuthLost={handleAuthLost}
                     />
+                    <VpsControlDeck
+                      kind="mem0"
+                      token={token}
+                      refreshSignal={refreshSignal}
+                      onAuthLost={handleAuthLost}
+                    />
                   </motion.div>
                 )}
 

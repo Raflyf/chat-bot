@@ -5,7 +5,11 @@ import { getTelegramBot } from '../../telegram.js';
 import { checkDueReminders, nomorWhatsApp } from '../../remind.js';
 import { sendWhatsAppCloudMessageSafe } from '../../whatsapp_cloud.js';
 import { cekLifecycleVps } from '../../vps_monitor.js';
-import { cobaAutoResumeDariCron } from '../../baileys_backup_web.js';
+import {
+  cobaAutoResumeDariCron,
+  fetchLiveInstaboxMachine,
+  getVpsDepsForKind,
+} from '../../baileys_backup_web.js';
 import { jalankanKeepaliveVps } from '../../vps_keepalive.js';
 
 function timingSafeMatch(a: string, b: string): boolean {
@@ -147,12 +151,38 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       );
     }
 
+    let mem0Keepalive: { attempted: boolean; ok?: boolean; reason?: string } = { attempted: false };
+    let mem0AutoResume: { attempted: boolean; ok?: boolean; reason?: string } = { attempted: false };
+    try {
+      const mDeps = getVpsDepsForKind('mem0');
+      const mLive = await fetchLiveInstaboxMachine(mDeps);
+      if (mLive.configured && mLive.ok && mLive.machine) {
+        mem0Keepalive = await jalankanKeepaliveVps({
+          trigger: 'cron',
+          observedState: mLive.machine.state,
+          autoSuspendSeconds: mLive.machine.autoSuspendAfterSeconds,
+          runStartedAt: mLive.machine.runStartedAt,
+          apiKey: mDeps.apiKey,
+          machineId: mDeps.machineId,
+          apiBase: mDeps.apiBase,
+          leaseId: mDeps.leaseId,
+          readState: mDeps.readKeepaliveState,
+          writeState: mDeps.writeKeepaliveState,
+        });
+        mem0AutoResume = await cobaAutoResumeDariCron(mLive.machine.state, mDeps);
+      }
+    } catch (err) {
+      console.warn('[cron/reminders] mem0 VPS error:', String((err as Error)?.message ?? err).slice(0, 120));
+    }
+
     res.status(200).json({
       ok: true,
       processed,
       vps_monitor: vpsMonitor,
       vps_keepalive: vpsKeepalive,
       baileys_auto_resume: baileysAutoResume,
+      mem0_keepalive: mem0Keepalive,
+      mem0_auto_resume: mem0AutoResume,
       timestamp: new Date().toISOString(),
     });
   } catch (err) {

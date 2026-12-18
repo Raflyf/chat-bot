@@ -268,6 +268,11 @@ export const config = {
   instaboxApiKey: cleanStr('INSTABOX_API_KEY'),
   instaboxMachineId: cleanStr('INSTABOX_MACHINE_ID'),
   instaboxApiBase: cleanStr('INSTABOX_API_BASE') || 'https://api.instabox.sh',
+  // Mem0 Memory VPS (InstaBox instance kedua, memakai key yang sama bila MEM0_INSTABOX_API_KEY kosong).
+  mem0InstaboxApiKey: cleanStr('MEM0_INSTABOX_API_KEY') || cleanStr('INSTABOX_API_KEY'),
+  mem0InstaboxMachineId: cleanStr('MEM0_INSTABOX_MACHINE_ID') || 'm_agrark327krfkeeiysvmqvw4i4',
+  mem0VpsUrl:
+    cleanStr('MEM0_VPS_URL') || 'https://8000-agrark327krfkeeiysvmqvw4i4.instabox.tech',
   vpsWarnBeforeMinutes: num('VPS_WARN_BEFORE_MINUTES', 5),
   vpsMaxRunMinutes: numAllowZero('VPS_MAX_RUN_MINUTES', 120),
   // Anti auto-pause: lease aktivitas control-plane (PUT /activity-leases).
