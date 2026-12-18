@@ -390,11 +390,12 @@ token ke dokumen, commit, atau log.
 
 | Harness | Status | Lokasi Konfigurasi | Bukti |
 | :--- | :--- | :--- | :--- |
-| OpenCode | Aktif, terverifikasi | `~/.config/opencode/opencode.json`, `~/.config/opencode/vendor/mem0-opencode-plugin` (`@mem0/opencode-plugin` v0.4.1 + adapter V2 lokal) | V2 adapter dimuat watcher OpenCode 2.6.3 (`run=66cdccea`, 2026-12-18T11:32:58Z) tanpa error; 10 tool native terdaftar; `search_memories` mengembalikan memori nyata VPS; auto-capture tiap 3 pesan user (`infer=true`) terverifikasi lewat mock gateway (`POST /v3/memories/add/`, `user_id=rafly`, `app_id=project` -> `rafly-workspace`, `metadata.session_id`) |
-| Antigravity | Aktif, terverifikasi | `~/.gemini/config/plugins/mem0` (hooks `PreInvocation`, `PostToolUse`, `Stop`), data dir `~/.gemini/antigravity/plugin_data/mem0` | 50 events terekam; pending handoff `d37acfdc...` berhasil di-recover (`semantic-succeeded`, 2 memori); smoke test baru 2 memori + recall `injectSteps` terisi lalu dibersihkan |
-| Codex CLI/Desktop | Aktif, terverifikasi | `~/.codex/plugins/mem0`, `~/.codex/hooks.json`, `~/.codex/config.toml` (`[mcp_servers.mem0]`, `[hooks.state]` trust 8 hook mem0) | `hooks/list` 23/23 `trusted`; MCP `search_memories` mengembalikan memori; smoke test hook flush `semantic-succeeded` (2 memori), recall `additionalContext` terisi, cleanup 0 |
+| OpenCode | Aktif (plugin V2 termuat; tool live; auto-capture live menunggu 3 pesan user setelah reload) | `~/.config/opencode/opencode.json`, `~/.config/opencode/vendor/mem0-opencode-plugin` (`@mem0/opencode-plugin` v0.4.1 + adapter V2 lokal) | V2 adapter dimuat watcher OpenCode 2.6.3 (`run=66cdccea`, 2026-12-18T11:32:58Z) tanpa error; 10 tool native terdaftar; `search_memories` mengembalikan memori nyata VPS; auto-capture tiap 3 pesan user (`infer=true`) terverifikasi lewat mock gateway (`POST /v3/memories/add/`, `user_id=rafly`, `app_id=project` -> `rafly-workspace`, `metadata.session_id`); VPS masih 86 memori per 11:40Z |
+| Antigravity | Plugin official 0.3.3 terpasang; terverifikasi pra-migrasi; belum ada sesi live pasca-migrasi | `~/.gemini/config/plugins/mem0` (hooks `PreInvocation`, `PostToolUse`, `Stop`), data dir `~/.gemini/antigravity/plugin_data/mem0` | 79 events (04:24–10:13Z), 6 flush `semantic-succeeded`, 4 memori `agent_id=antigravity` (`source=antigravity_plugin`, 09:35–10:06Z), `retrievals=0`; proses tidak berjalan saat audit 11:40Z; perlu restart + sesi baru untuk bukti live pasca-migrasi |
+| Codex CLI/Desktop | Hook/konfigurasi official 0.3.3 + trust terpasang; belum ada event live | `~/.codex/plugins/mem0`, `~/.codex/hooks.json`, `~/.codex/config.toml` (`[mcp_servers.mem0]`, `[hooks.state]` trust 8 hook mem0) | Smoke test pra-migrasi OK (`hooks/list` 23/23 `trusted`, MCP `search_memories`); `~/.mem0/codex-plugin/evidence.sqlite3` `events=0` saat audit 11:40Z; app tidak berjalan |
 | Claude Code CLI | File disiapkan, CLI belum terpasang | `~/.claude/plugins/marketplaces/mem0-plugins`, cache plugin, `~/.claude/settings.json`, data dir `~/.claude/plugins/data/mem0-mem0-plugins` | Hook/perintah diuji manual; belum ada binary `claude` untuk uji aplikasi penuh |
-| Cursor | Tidak terpasang | `~/.cursor` hanya sisa direktori; `~/.mem0/cursor-plugin` | Tidak diuji end-to-end |
+| Cursor | Tidak terpasang | `~/.cursor` hanya sisa direktori; `~/.mem0/cursor-plugin` | Tidak diuji end-to-end; evidence DB cursor `events=0` |
+| DSH (DeepSeek Harness) | Plugin official `@mem0/deepseek-plugin` 0.3.2 terkonfigurasi; app tidak berjalan | `~/.dsh/profiles/desktop/cordis.patch.yml` (`userId: "rafly"`, `autoRecall: true`, `autoCapture: true`, host gateway VPS; API key di config, jangan dicetak) | Belum ada event/uji live; perlu buka DSH untuk verifikasi |
 
 Catatan operasional plugin:
 
@@ -416,6 +417,25 @@ Catatan operasional plugin:
   menyimpan ringkasan sesi (`type: "session_state"`, `infer: true`). Pesan sebelum plugin dimuat
   tidak di-capture retroaktif. Gateway memetakan `source: opencode` -> `agent_id: opencode`,
   `app_id: project` -> `rafly-workspace`, `run_id` = label app, dan `metadata.session_id` dipertahankan.
+- Status provenance VPS per 2026-12-18 ~11:40Z: 86 memori dengan `agent_id` `cloud-import` 61,
+  `sync` 20, `antigravity` 4, `vps-import` 1; `created_at` terbaru 10:13:10Z dan 0 memori baru
+  setelah 10:30Z. Belum ada auto-capture live pasca-migrasi dari harness mana pun; state berasal dari
+  import cloud, sync video-studio, dan 4 memori Antigravity pra-migrasi. Harness selain OpenCode tidak
+  sedang berjalan saat audit, sehingga belum bisa disebut terverifikasi live pasca-migrasi.
+- Kuota LLM/embedding (official Mem0 2.2.1 + proxy): setiap `add(infer=true)` memakai 1 panggilan
+  chat ekstraksi fakta (single call, `main.py:942-964`) + 1 embedding query untuk retrieval memori
+  lama (`main.py:927`) + 1 embedding batch untuk fakta terekstrak (`main.py:996`); jika tidak ada
+  fakta terekstrak, batch embedding dilewati. Proxy memakai 8 key rotasi + 4 model fallback. Log
+  48 jam per 2026-12-18 ~11:40Z: 22 chat attempt (10 sukses 200; 12 failover 404/429/503 yang
+  dialihkan ke key/model lain) dan 237 embedding attempt semuanya 200; distribusi embedding
+  27–31 per key; 0 baris ERROR. Kuota tetap terbatas: jika semua key/model kena limit, `add`
+  gagal dan tidak ada retry otomatis di gateway selain retry plugin.
+- Paritas dengan repo resmi `mem0ai/mem0`: inti self-hosted memakai server resmi v2.2.1 (alur
+  `Memory.add` resmi: retrieval -> 1 LLM extraction -> batch embedding -> hash dedup -> persist),
+  Postgres pgvector, dashboard resmi private, dan plugin resmi repo yang sama (Antigravity/Codex/
+  Claude 0.3.3, DSH `@mem0/deepseek-plugin` 0.3.2, OpenCode 0.4.1). Lapisan lokal non-upstream:
+  gateway `server.py` (alias scope, `session_id`, workspace lintas proyek, stats, async add),
+  `llm_proxy.py` (rotasi 8 key Gemini + fallback model), dan adapter V2 OpenCode `dist/index.js`.
 - Plugin plugin v0.3.3 membatasi flush 5 attempt per packet dan menyimpan handoff di
   `<plugin_data_dir>/pending/`; handoff yang gagal di-retry saat `session-start` berikutnya.
 - Codex hooks memakai path absolut Python Windows dan `--plugin-data-dir C:\Users\RaflyF\.mem0\codex-plugin`;
