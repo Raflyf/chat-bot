@@ -209,3 +209,73 @@ export interface DatasetPairItem {
   totalTokens: number;
   isRealUsage?: boolean;
 }
+
+export type Mem0Transport = 'direct' | 'bridge';
+
+export interface Mem0MemoryItem {
+  id: string;
+  memory: string;
+  hash?: string | null;
+  user_id?: string | null;
+  agent_id?: string | null;
+  run_id?: string | null;
+  actor_id?: string | null;
+  role?: string | null;
+  attributed_to?: string | null;
+  score?: number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+export interface Mem0FacetItem {
+  id: string;
+  count: number;
+}
+
+export interface Mem0HistoryItem {
+  id: string;
+  memory_id: string;
+  old_memory?: string | null;
+  new_memory?: string | null;
+  event: string;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface Mem0ServerInfo {
+  status: string;
+  online: boolean;
+  backend: string;
+  version: string | null;
+  keys: number;
+  models: string[];
+  collection: string | null;
+  embedder: string | null;
+  embeddingDims: number | null;
+}
+
+export interface Mem0OverviewPayload {
+  ok: boolean;
+  via?: Mem0Transport;
+  server: Mem0ServerInfo;
+  stats: {
+    total: number;
+    sampled?: number;
+    users: Mem0FacetItem[];
+    agents: Mem0FacetItem[];
+    runs: Mem0FacetItem[];
+    latest_at?: string | null;
+  };
+  history: Mem0HistoryItem[];
+}
+
+export interface Mem0ListPayload {
+  ok: boolean;
+  via?: Mem0Transport;
+  mode: 'list' | 'search';
+  query?: string | null;
+  count: number;
+  total: number;
+  memories: Mem0MemoryItem[];
+}

@@ -59,6 +59,7 @@
 - **Zero-Flicker Realtime Telemetry:** 15-second background polling pauses automatically when `document.hidden` is true and diffs payloads before updating DOM state to prevent skeleton flashes or scroll resets.
 - **InstaBox Baileys VPS Control Deck:** Live status checks, remote resume, auto-resume toggle, and anti-idle keepalive leases for the primary Baileys VPS and Windows standby failover app.
 - **Rust WASM Dataset Explorer:** Instant client-side search, platform/scope/model filtering, slide-over conversation detail drawer, formula-safe CSV export (UTF-8 BOM), and full JSONL export.
+- **Mem0 Memories Console (`Memori Mem0` tab):** Full dashboard-embedded Mem0 management via `/api/mem0` with the same design system: server/entity/activity overview, semantic search plus scope filters (user/agent/run), sort and pagination, detail drawer with metadata and history, add/edit modal (`infer=false` default, scope required), single and bulk delete (max 50, concurrency 5), and direct-to-bridge fallback when the InstaBox public URL is temporarily unpublished. Secrets stay server-side (`MEM0_SERVER_API_KEY`).
 
 ---
 
@@ -79,7 +80,7 @@ Incoming messages pass through a staggered multi-tier relay with persistent prov
 
 ## Serverless APIs
 
-All 11 serverless endpoints run under Next.js App Router (`src/app/api/**/route.ts`) bridged to `src/api-handlers/*`, staying within the 12-function Vercel Hobby limit:
+All 12 serverless endpoints run under Next.js App Router (`src/app/api/**/route.ts`) bridged to `src/api-handlers/*`, staying within the 12-function Vercel Hobby limit:
 
 | Endpoint | Methods | Auth | Purpose |
 | :--- | :---: | :---: | :--- |
@@ -91,6 +92,7 @@ All 11 serverless endpoints run under Next.js App Router (`src/app/api/**/route.
 | `/api/stats` | `GET` | Admin Session | KPI metrics, API key pools, upstream quotas, MRU model matrix |
 | `/api/dataset` | `GET` | Admin Session | Private & group conversation history (`json`, `csv`, `jsonl`) |
 | `/api/baileys-backup` | `GET`, `POST` | Admin Session | InstaBox Baileys VPS telemetry, resume, auto-resume, keepalive |
+| `/api/mem0` | `GET`, `POST` | Admin Session | Mem0 VPS overview, list/semantic search, add, update, delete, bulk delete (`delete_many`) |
 | `/api/cron/reminders` | `GET`, `POST` | Cron Bearer | Dispatch due reminders across WhatsApp and Telegram |
 | `/api/cron/backup` | `GET`, `POST` | Cron Bearer | Scheduled database/session backup routine |
 | `/api/cron/arsip` | `GET`, `POST` | Cron Bearer | Archive aged conversation rows |
@@ -105,7 +107,7 @@ All 11 serverless endpoints run under Next.js App Router (`src/app/api/**/route.
 | **Backend & Bot Runtime** | Node.js 22+, `@whiskeysockets/baileys`, `node-telegram-bot-api`, `pdf-parse`, `mammoth`, `sharp`, `@audio/encode-opus` |
 | **Systems & Acceleration** | Rust WebAssembly (`wasm32-unknown-unknown`, `52 KB` binary), Rust Win32 Tray Watchdog (`windows` crate + WiX v5 MSI) |
 | **Database & Storage** | Supabase PostgreSQL (RLS-hardened tables, dedicated `group_*` isolation, atomic RPCs) |
-| **Testing & CI** | Node `tsx --test` (`753` automated tests), `cargo test` (`28` Rust tests), GitHub Actions |
+| **Testing & CI** | Node `tsx --test` (`758` automated tests), `cargo test` (`28` Rust tests), GitHub Actions |
 
 ---
 
@@ -123,13 +125,13 @@ chat-bot-rebuild/
 ├── scripts/                    # Codebase map generator, WASM sync, Telegram setup, Local TTS server
 ├── sql/                        # Supabase PostgreSQL schema & versioned migrations (v08 - v35)
 ├── src/
-│   ├── api-handlers/           # 11 serverless handlers (webhooks, cron, stats, dataset, VPS control)
+│   ├── api-handlers/           # 12 serverless handlers (webhooks, cron, stats, dataset, VPS, Mem0 control)
 │   ├── app/                    # Next.js App Router pages (/, /dashboard, /privacy) & /api/* routes
 │   ├── components/             # Landing, Dashboard, Icons, and MotionPrimitives components
 │   ├── games/                  # Interactive mini-game engine
 │   ├── lib/                    # Theme, i18n, WASM client wrapper, Vercel bridge, bot catalog
 │   └── *.ts                    # Core bot brain, AI provider router, reminders, memory, Baileys sync
-├── tests/                      # 753 automated tests (.test.mjs legacy + .test.ts web/WASM)
+├── tests/                      # 758 automated tests (.test.mjs legacy + .test.ts web/WASM)
 ├── tools/wa-standby-watchdog/  # Native Rust Win32 desktop failover tray app + WiX v5 MSI installer
 ├── next.config.ts              # Next.js config, CSP/security headers, server external packages
 ├── tsconfig.json               # Next.js App Router TypeScript config
@@ -166,7 +168,7 @@ The web app runs at `http://localhost:3000`.
 ```bash
 npm run typecheck     # Strict TypeScript checks (bot + Next.js App Router)
 npm run build         # Compile bot (dist/) and Next.js production bundle (.next/)
-npm test              # Run all 753 automated tests (bot, security, API, Rust WASM)
+npm test              # Run all 758 automated tests (bot, security, API, Rust WASM)
 npm run build:wasm    # Optional: rebuild Rust WASM binary into public/wasm/
 npm run whatsapp      # Run local WhatsApp Baileys worker via tsx
 npm run map:codebase  # Regenerate CODEBASE_MAP.md and docs/codebase-index.json
@@ -184,14 +186,16 @@ Configure secrets in `.env.local` locally and in **Vercel Project Settings > Env
 | **Channels** | `TELEGRAM_BOT_TOKEN`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_APP_SECRET` | Telegram Bot API and Meta WhatsApp Cloud API webhooks |
 | **Admin Auth** | `ADMIN_MASTER_PIN`, `ADMIN_RESET_EMAIL`, `RESEND_API_KEY`, `RESEND_FROM` | Fail-closed `/dashboard` PIN verification and Email OTP reset |
 | **AI Providers** | `OPENCODE_KEYS`, `CLOUDFLARE_KEYS`, `GROQ_KEYS`, `DREAMPROMPTING_KEYS`, `OPENROUTER_KEYS`, `GEMINI_KEYS` | Multi-key 6-tier failover pools |
-| **VPS & Standby** | `INSTABOX_API_TOKEN`, `INSTABOX_MACHINE_ID`, `LOCAL_TTS_URL` | InstaBox Baileys VPS remote control and Supertonic 3 TTS |
+| **VPS & Standby** | `INSTABOX_API_KEY`, `INSTABOX_MACHINE_ID`, `LOCAL_TTS_URL` | InstaBox Baileys VPS remote control and Supertonic 3 TTS |
+| **Mem0 VPS** | `MEM0_VPS_URL`, `MEM0_SERVER_API_KEY`, `MEM0_INSTABOX_API_KEY`, `MEM0_INSTABOX_MACHINE_NAME`, `MEM0_INSTABOX_MACHINE_ID`, `MEM0_BRIDGE_PYTHON`, `MEM0_BRIDGE_PATH` | Mem0 OSS server, server-side admin API proxy, and InstaBox exec bridge fallback |
 | **Automation** | `CRON_SECRET` | Bearer authentication for `/api/cron/*` endpoints |
 
 ---
 
 ## Security & Isolation
 
-- **Fail-Closed Control Plane:** Protected endpoints (`/api/stats`, `/api/dataset`, `/api/baileys-backup`) reject missing or expired admin tokens with `401` and never degrade to public access.
+- **Fail-Closed Control Plane:** Protected endpoints (`/api/stats`, `/api/dataset`, `/api/baileys-backup`, `/api/mem0`) reject missing or expired admin tokens with `401` and never degrade to public access.
+- **Mem0 Server-Side Secrets:** The dashboard only talks to `/api/mem0`; `MEM0_SERVER_API_KEY` and `MEM0_INSTABOX_API_KEY` never reach the browser. Upstream Mem0 `401`/`403` responses are mapped to `502` so they cannot terminate the admin session, mutations are rate-limited, bulk delete is capped at 50 IDs with concurrency 5, and all input is validated server-side.
 - **Webhook Verification:** WhatsApp Cloud webhooks verify `X-Hub-Signature-256` HMAC-SHA256 signatures; Telegram webhooks validate `X-Telegram-Bot-Api-Secret-Token`.
 - **Database Isolation:** Group chats write to dedicated `group_*` tables (`migrate_v35_group_database.sql`) separated from private user memory, reminders, and notes.
 - **Hardened HTTP Headers:** Configured in [next.config.ts](next.config.ts) with `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Cache-Control: no-store` on `/api/*`.

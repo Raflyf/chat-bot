@@ -18,11 +18,11 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | --- | --- | --- |
 | public | 1 | 12 |
 | rust | 1 | 514 |
-| scripts | 16 | 2932 |
+| scripts | 18 | 3426 |
 | sql | 28 | 2958 |
-| src | 101 | 51202 |
-| tests | 102 | 11064 |
-| **total** | **249** | **68682** |
+| src | 105 | 54657 |
+| tests | 103 | 11613 |
+| **total** | **256** | **73180** |
 
 ## Titik masuk
 
@@ -31,6 +31,7 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 - `src/app/api/health/route.ts` - Health check produksi: versi, database, provider.
 - `src/app/api/stats/route.ts` - Metrik dashboard: kuota, kunci, model, pool.
 - `src/app/api/baileys-backup/route.ts` - API admin kontrol VPS Baileys, Auto-Ping, Resume.
+- `src/app/api/mem0/route.ts` - API admin Memori Mem0 VPS: overview, list/search, tambah, ubah, hapus.
 - `src/app/api/dataset/route.ts` - Ekspor riwayat percakapan (CSV/JSON).
 - `src/app/api/admin-otp/route.ts` - Auth admin: PIN, OTP, sesi, purge data.
 - `src/app/api/cron/reminders/route.ts` - Cron pengingat jatuh tempo, lifecycle VPS, keepalive, & Auto-Resume.
@@ -64,7 +65,8 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 - **Pengingat**: `src/remind.ts`, `src/reminder-repeat.ts`, `src/reminder-dedup.ts`, `src/reminder-ubah.ts`, `src/reminder-multihari.ts`
 - **Zona waktu dan profil user**: `src/timezone.ts`, `src/user-profile.ts`, `src/user_facts.ts`
 - **Keamanan admin & laporan**: `src/admin_auth.ts`, `src/rate_limit.ts`, `src/api-handlers/admin-otp.ts`, `src/api-handlers/laporan.ts`
-- **Dashboard metrik & Konsol React**: `src/api-handlers/stats.ts`, `src/components/dashboard/DashboardView.tsx`, `src/components/dashboard/VpsControlDeck.tsx`, `src/components/dashboard/PoolsAndUpstreamPanel.tsx`, `src/components/dashboard/ModelMatrixPanel.tsx`, `src/components/dashboard/DatasetExplorerPanel.tsx`, `src/lib/i18n.tsx`
+- **Dashboard metrik & Konsol React**: `src/api-handlers/stats.ts`, `src/components/dashboard/DashboardView.tsx`, `src/components/dashboard/VpsControlDeck.tsx`, `src/components/dashboard/PoolsAndUpstreamPanel.tsx`, `src/components/dashboard/ModelMatrixPanel.tsx`, `src/components/dashboard/DatasetExplorerPanel.tsx`, `src/components/dashboard/Mem0MemoriesPanel.tsx`, `src/lib/i18n.tsx`
+- **Memori Mem0 VPS (dashboard, proxy API, server OSS & bridge)**: `src/mem0_vps.ts`, `src/api-handlers/mem0.ts`, `src/app/api/mem0/route.ts`, `src/components/dashboard/Mem0MemoriesPanel.tsx`, `scripts/mem0-vps/server.py`, `scripts/mem0-vps/bridge.py`
 - **Landing, Simulator WASM & UI publik**: `src/app/page.tsx`, `src/app/privacy/page.tsx`, `src/components/landing/LandingView.tsx`, `src/components/landing/RelaySimulator.tsx`, `src/lib/wasm-relay.ts`, `rust/freeaibot-relay/src/lib.rs`
 - **Mode grup**: `src/group_mode.ts`, `src/group_db.ts`
 - **Monitor pengiriman, VPS, & Baileys Backup**: `src/wa_monitor.ts`, `src/vps_monitor.ts`, `src/vps_keepalive.ts`, `src/baileys_backup_web.ts`, `src/api-handlers/baileys-backup.ts`
@@ -80,7 +82,8 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/whatsapp_baileys.ts` | 2751 | - | iface BaileysGroupTargetInfo, fn unwrapBaileysMessage, fn deteksiTargetBotBaileys, fn startBaileysReminderWorker, fn stopBaileysReminderWorker |
 | `src/web.ts` | 2220 | Mesin Pencari & Penjelajah Web Bebas Real-Time 2026 (Zero-API-Key) Menggabungkan Google News Global & ID, Bing News, Hacker News, Wikipedia (ID/EN), arXiv, serta Deep Webpage Scrap | fn isSafePublicUrl, fn fetchAmanSsrf, fn cleanStr, fn decodeBingUrl, fn isJunkArticle |
 | `src/providers.ts` | 2048 | - | fn getOrderedKeys, iface TextPart, iface ImagePart, type ContentPart, iface ChatMsg |
-| `src/baileys_backup_web.ts` | 1790 | BAILEYS BACKUP WEB & CLOUD SYNC SERVICE Menyediakan kontrol web penuh untuk Baileys Backup (status VPS InstaBox, telemetri failover laptop Windows, Resume/Start VPS, dan sinkronisa | const BAILEYS_BACKUP_CLOUD_FILENAME, const BAILEYS_BACKUP_DESKTOP_FILENAME, const DESKTOP_HEARTBEAT_TTL_SECS, const BAILEYS_BACKUP_RELEASE_URL, type VpsAvailability |
+| `src/components/dashboard/Mem0MemoriesPanel.tsx` | 2034 | - | fn Mem0MemoriesPanel |
+| `src/baileys_backup_web.ts` | 1822 | BAILEYS BACKUP WEB & CLOUD SYNC SERVICE Menyediakan kontrol web penuh untuk Baileys Backup (status VPS InstaBox, telemetri failover laptop Windows, Resume/Start VPS, dan sinkronisa | const BAILEYS_BACKUP_CLOUD_FILENAME, const MEM0_VPS_CLOUD_FILENAME, const BAILEYS_BACKUP_DESKTOP_FILENAME, type VpsKind, const DESKTOP_HEARTBEAT_TTL_SECS |
 | `src/voice.ts` | 1582 | Sistem balasan Voice Note (VN) untuk WhatsApp Baileys, WhatsApp Cloud API, dan Telegram. Arsitektur natural human-like TTS (berjalan di Vercel serverless & VPS tanpa ffmpeg): - VN  | type VoiceMode, type VoiceDecisionReason, iface VoiceDecision, iface SynthesizedVoiceNote, iface SongChorusExcerpt |
 | `src/telegram.ts` | 1466 | - | fn getTelegramBot, fn sendTelegramMessageSafe, fn sendTelegramVoiceNoteSafe, fn sendTelegramStickerSafe, fn deteksiPanggilSlash |
 | `src/media.ts` | 1446 | - | fn transcribeAudio, fn extractPdfTextSimple, fn sniffMimeType, fn extractDocumentText, fn processIncomingDocument |
@@ -89,21 +92,24 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/api-handlers/stats.ts` | 1295 | - | fn getModelCatalog, fn handler |
 | `src/games/engine.ts` | 1275 | MESIN GAME — logika utama semua permainan. Alur: `mulaiGame()` -> state awal -> tiap pesan user lewat `prosesGame()` -> state baru + teks balasan. State disimpan di DB (tabel game_ | iface HasilGame, fn unoMulai, fn unoLangkah, fn capsaMulai, fn capsaKombinasiTerbaik |
 | `src/remind.ts` | 1217 | - | iface ReminderItem, iface HasilSimpanReminder, fn saveReminderToDb, fn simpanReminderCerdas, const BAILEYS_REMINDER_MARKER |
-| `src/components/dashboard/DashboardView.tsx` | 802 | - | fn DashboardView |
+| `src/components/dashboard/DashboardView.tsx` | 826 | - | fn DashboardView |
 | `src/group_mode.ts` | 728 | ENGINE MODE GRUP BERSAMA — WhatsApp Baileys & Telegram. Mengelola 3 mode per-grup: - 'mention' (default): balas saat @mention, reply pesan bot, kata panggil natural, atau follow-up | type GroupMode, iface GroupModeRecord, type GroupCommandKind, iface GroupEvaluationInput, iface GroupEvaluationResult |
 | `src/components/dashboard/DatasetExplorerPanel.tsx` | 717 | - | fn DatasetExplorerPanel |
 | `src/components/dashboard/AuthGateModal.tsx` | 681 | - | fn AuthGateModal |
-| `src/components/dashboard/VpsControlDeck.tsx` | 615 | - | fn VpsControlDeck |
-| `src/vps_keepalive.ts` | 593 | AUTO-PING / ACTIVITY LEASE VPS BAILEYS (ANTI AUTO-PAUSE) InstaBox mem-pause sandbox yang idle selama `autoSuspendAfterSeconds` (free plan: 1800 detik = 30 menit). Endpoint resmi un | const KEEPALIVE_STATE_FILENAME, const KEEPALIVE_LEASE_ID, const MIN_KEEPALIVE_INTERVAL_SECS, const MAX_KEEPALIVE_LEASE_TTL_SECS, type KeepaliveSource |
+| `src/components/dashboard/VpsControlDeck.tsx` | 652 | - | fn VpsControlDeck |
+| `src/vps_keepalive.ts` | 601 | AUTO-PING / ACTIVITY LEASE VPS BAILEYS (ANTI AUTO-PAUSE) InstaBox mem-pause sandbox yang idle selama `autoSuspendAfterSeconds` (free plan: 1800 detik = 30 menit). Endpoint resmi un | const KEEPALIVE_STATE_FILENAME, const MEM0_KEEPALIVE_STATE_FILENAME, const KEEPALIVE_LEASE_ID, const MEM0_KEEPALIVE_LEASE_ID, const MIN_KEEPALIVE_INTERVAL_SECS |
 | `src/vps_monitor.ts` | 590 | MONITOR LIFECYCLE VPS BAILEYS (PASSIVE & COMPLIANT) Memantau batas runtime maksimum (mis. 120 menit pada InstaBox Free Plan) dan perubahan status VPS (paused/stopped/pulih). Modul  | const STATE_FILENAME, iface InstaboxMachineSnapshot, iface VpsMonitorState, iface VpsMonitorEvent, iface CekLifecycleDeps |
 | `src/api-handlers/dataset.ts` | 589 | - | iface DatasetPair, fn formatLocalComponents, fn handler |
 | `src/timezone.ts` | 587 | Mesin Zona Waktu Global & Universal Real-Time Clock Menangani waktu dinamis untuk pengguna di seluruh belahan bumi: - Waktu Universal (UTC/GMT) | iface FormattedTime, fn formatInZone, iface CountryTz, fn detectUserCountry, iface LocationEntry |
+| `src/lib/i18n.tsx` | 586 | - | type Lang, const DICTIONARY, fn I18nProvider, fn useI18n |
 | `src/memory.ts` | 566 | - | iface ChatContext, fn withChatLock, fn adalahTestChatId, fn invalidateContextCache, fn updateContextCache |
 | `src/components/landing/ChatPreview.tsx` | 537 | - | fn ChatPreview |
 | `src/bot_memory.ts` | 517 | Memori bot yang tumbuh sendiri. KENAPA MODUL INI ADA: Sebelumnya tebak-tebakan (dan gombalan) disimpan sebagai konstanta di kode. | type MemoryKind, iface MemoryItem, fn slugify, fn memoryKey, fn saveMemoryItem |
+| `src/mem0_vps.ts` | 513 | - | type Mem0Transport, iface Mem0MemoryItem, iface Mem0HealthInfo, iface Mem0Facet, iface Mem0ServerStats |
 | `src/limits.ts` | 484 | Batas kuota LIVE dari endpoint resmi tiap provider. Kenapa modul ini ada: sebelumnya limit di-hardcode di .env dan TERBUKTI SALAH untuk beberapa provider (temuan audit v0.49): | iface LiveLimit, fn geminiDocumentedLimits, fn dreampromptingDocumentedLimits, fn getCachedLimits, fn fetchOpenRouterLimits |
 | `src/wa_monitor.ts` | 474 | MONITOR PENGIRIMAN WHATSAPP KENAPA ADA: Saat akun WhatsApp Cloud API terblokir Meta (mis. payment method belum | iface MetaErrorInfo, type KategoriErrorMeta, fn klasifikasiErrorMeta, fn resetMonitorWaUntukTest, fn statistikKirimWa |
 | `src/components/dashboard/PoolsAndUpstreamPanel.tsx` | 444 | - | fn formatExactTokens, fn PoolsAndUpstreamPanel |
+| `src/api-handlers/mem0.ts` | 443 | - | iface Mem0HandlerDeps, fn createMem0Handler |
 | `src/lib/wasm-relay.ts` | 425 | - | type RelayScenarioId, iface RelayHop, iface RelaySimulationResult, iface DatasetWasmInput, iface DatasetFilterSummary |
 | `src/api-handlers/laporan.ts` | 408 | - | const maxDuration, fn handler |
 | `src/stickers.ts` | 395 | Sistem stiker balasan bot (aset stiker WhatsApp milik user). Model memilih emoji secara DINAMIS (lewat tag [[sticker:<emoji>]] di balasannya — bukan daftar template hardcode). Modu | fn isEdgyStickerEmoji, fn isPlayfulContext, type StickerMood, fn stickerMood, fn stickerFitsMood |
@@ -111,14 +117,14 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/games/index.ts` | 374 | MESIN GAME — lapisan integrasi (DB + deteksi + alur percakapan). Modul ini yang dipanggil `tanganiPencatatan()`: mendeteksi apakah user minta bermain, memulai permainan, memproses  | iface HasilTanganiGame, fn ambilGame, fn simpanGame, fn akhiriGame, fn daftarGameTeks |
 | `src/quota.ts` | 374 | Pelacak kuota harian per key (hybrid in-memory + Supabase provider_quota). Reset otomatis tiap tanggal UTC baru. 429 ikut dihitung agar pool berhenti. Sejak v0.27.13: juga melacak  | type ProviderKind, type QuotaKind, fn keyHash, fn keyTokensUsedToday, fn keyRequestsUsedToday |
 | `src/api-handlers/admin-otp.ts` | 362 | - | fn handler |
-| `src/lib/i18n.tsx` | 362 | - | type Lang, const DICTIONARY, fn I18nProvider, fn useI18n |
+| `src/env.ts` | 359 | - | const config, fn assertRuntime |
 | `src/db.ts` | 356 | - | fn db, fn saveMessage, fn isMessageProcessed, fn markMessageProcessed, fn claimIncomingMessage |
-| `src/env.ts` | 347 | - | const config, fn assertRuntime |
 | `src/components/landing/ReportSection.tsx` | 343 | - | fn ReportSection |
 | `src/bot_growth.ts` | 328 | Pertumbuhan memori bot: cari dari internet, simpan ke memori. KENAPA MODUL INI ADA: Pemilik produk meminta bot tumbuh sendiri: | fn extractUrlsFromSearch, fn growMemory, fn getOrGrowMemory, fn needsGrowth |
 | `src/reminder-ubah.ts` | 309 | UBAH / UNDUR / BATALKAN PENGINGAT. MASALAH (temuan pemilik produk 05 Okt 2026): "jika user bilang 'waktu rapat di undur 1 jam jadi jam 10 sampai jam 11', | iface PengingatRingkas, type AksiUbah, iface PermintaanUbah, fn daftarPengingatPending, fn ubahPengingat |
 | `src/components/landing/CapabilityShowcase.tsx` | 306 | - | fn CapabilityShowcase |
 | `src/games/cards.ts` | 304 | MESIN GAME — kartu, papan, dadu, dan aturan permainan. KENAPA MODUL INI ADA: Sebelumnya bot MENGARANG saat diajak main (UNO/kartu/catur) karena tidak ada | type Jenis, type Nilai, iface Kartu, const SIMBOL, const NILAI_ANGKA |
+| `src/types/dashboard.ts` | 282 | - | iface AuthStateResponse, iface KeyDetailItem, iface ProviderPoolItem, iface ModelCatalogItem, iface StatsResponse |
 | `src/user_facts.ts` | 277 | PENANGKAP FAKTA PERSONAL USER (permintaan pemilik produk 06 Okt 2026): "buat agar bot bisa menangkap personality, kesukaan, dan lainnya dari user, simpan di database" | const PENANDA_FAKTA, iface FaktaPersonal, fn deteksiFaktaPersonal, fn simpanFaktaPersonal, fn tangkapFaktaPersonal |
 | `src/knowledge.ts` | 263 | - | type KnowledgeCategory, iface CachedKnowledge, fn sanitizeKnowledgeText, fn normalizeEntityKey, fn determineCategoryAndTTL |
 | `src/reminder-repeat.ts` | 262 | PENGINGAT BERULANG — aturan pengulangan & perhitungan kemunculan berikutnya. FITUR BARU (permintaan pemilik produk 05 Okt 2026): "ingatkan tiap hari jam 7 minum obat" | type RepeatKind, iface AturanUlang, const NAG_INTERVAL_MINUTES, const NAG_MAX_COUNT, fn deteksiPengulangan |
@@ -127,15 +133,14 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/components/dashboard/ModelMatrixPanel.tsx` | 258 | - | fn ModelMatrixPanel |
 | `src/commands.ts` | 257 | DAFTAR PERINTAH BOT — SATU SUMBER KEBENARAN. KENAPA MODUL INI ADA (permintaan pemilik produk 16 Okt 2026): "saya ingin ketika / gini itu muncul semua list fitur yg ada secara lengk | iface PerintahBot, const PERINTAH_BOT, const PERINTAH_BERARGUMEN, const PERINTAH_BANTUAN, const PERINTAH_DIGABUNG |
 | `src/components/landing/RelaySimulator.tsx` | 241 | - | fn RelaySimulator |
+| `src/api-handlers/baileys-backup.ts` | 240 | - | iface BaileysBackupHandlerDeps, fn createBaileysBackupHandler |
 | `src/app/globals.css` | 228 | - | - |
-| `src/api-handlers/baileys-backup.ts` | 227 | - | iface BaileysBackupHandlerDeps, fn createBaileysBackupHandler |
 | `src/components/motion/MotionPrimitives.tsx` | 226 | - | const SPRING_TACTILE, const SPRING_BOUNCY, const EASE_OUT_EXPO, fn ScrollProgressBar, fn KineticHeadline |
 | `src/reminder-multihari.ts` | 216 | PENGINGAT MULTI-HARI (H-N) — "ingatkan 3, 2, 1 hari sebelum" PERMINTAAN PEMILIK PRODUK (09 Okt 2026): "reminder setiap 3, 2, 1 hari senelummnya" | iface PermintaanMultiHari, fn deteksiMultiHari, fn susunDaftarPengingat |
-| `src/types/dashboard.ts` | 212 | - | iface AuthStateResponse, iface KeyDetailItem, iface ProviderPoolItem, iface ModelCatalogItem, iface StatsResponse |
 | `src/whatsapp_session.ts` | 203 | - | iface RestoreSessionOptions, fn isRemoteFileNewer, fn restoreSessionFromSupabase, fn syncSessionDirToSupabase, fn clearSessionInSupabase |
+| `src/api-handlers/cron/reminders.ts` | 193 | - | fn handler |
 | `src/ringkasan.ts` | 184 | RINGKASAN PERIODIK, laporan bulanan/mingguan di chat. KENAPA (audit 05 Okt 2026): user harus membuka dashboard atau bertanya satu per satu untuk tahu kondisi datanya. Dengan `/ring | iface OpsiRingkasan, fn susunRingkasan, fn mintaRingkasan |
 | `src/documents.ts` | 164 | SIMPAN DOKUMEN — teks hasil ekstraksi PDF/Word agar bisa DIAUDIT. KENAPA (permintaan pemilik produk, 09 Okt 2026): "apalah bot benar menjelaskan isi pdf nya? coba kamu cek isi pdf  | iface DokumenTersimpan, fn simpanDokumen, fn dokumenTerakhir, fn ekstrakTeksDokumen, fn ekstrakTeksPdf |
-| `src/api-handlers/cron/reminders.ts` | 163 | - | fn handler |
 | `src/lib/bot-catalog.ts` | 163 | - | iface CuratedStickerItem, iface CommandShowcaseItem, iface MultimodalTrack, const CURATED_STICKERS, const COMMAND_SHOWCASE |
 | `src/components/SiteHeader.tsx` | 161 | - | iface HealthBannerState, fn SiteHeader |
 | `src/lib/vercel-bridge.ts` | 156 | - | type LegacyVercelHandler, iface BridgeOptions, fn bridgeVercelHandler |
@@ -164,8 +169,8 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 
 | File | Peng-import | Contoh |
 | --- | --- | --- |
+| `src/env.ts` | 30 | `scripts/set_deskripsi_bot.ts`, `scripts/set_perintah_telegram.ts`, `src/admin_auth.ts`, `src/api-handlers/admin-otp.ts`, ... |
 | `src/db.ts` | 30 | `src/admin_auth.ts`, `src/api-handlers/admin-otp.ts`, `src/api-handlers/cron/arsip.ts`, `src/api-handlers/cron/backup.ts`, ... |
-| `src/env.ts` | 29 | `scripts/set_deskripsi_bot.ts`, `scripts/set_perintah_telegram.ts`, `src/admin_auth.ts`, `src/api-handlers/admin-otp.ts`, ... |
 | `src/notes.ts` | 26 | `src/reminder-ubah.ts`, `src/ringkasan.ts`, `src/telegram.ts`, `src/whatsapp_baileys.ts`, ... |
 | `src/skills.ts` | 23 | `src/baileys_brain.ts`, `src/media.ts`, `src/remind.ts`, `src/telegram.ts`, ... |
 | `src/chat_id.ts` | 19 | `src/api-handlers/admin-otp.ts`, `src/api-handlers/dataset.ts`, `src/baileys_brain.ts`, `src/db.ts`, ... |
@@ -179,18 +184,18 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/user-profile.ts` | 6 | `src/notes.ts`, `src/remind.ts`, `src/ringkasan.ts`, `tests/evaluasi-07okt.test.mjs`, ... |
 | `src/stickers.ts` | 6 | `src/skills.ts`, `src/telegram.ts`, `src/whatsapp_baileys.ts`, `src/whatsapp_cloud.ts`, ... |
 | `src/markers.ts` | 6 | `src/skills.ts`, `src/telegram.ts`, `src/voice.ts`, `src/whatsapp_baileys.ts`, ... |
+| `src/admin_auth.ts` | 5 | `src/api-handlers/admin-otp.ts`, `src/api-handlers/baileys-backup.ts`, `src/api-handlers/dataset.ts`, `src/api-handlers/mem0.ts`, ... |
 | `src/providers.ts` | 5 | `src/api-handlers/stats.ts`, `src/media.ts`, `src/memory.ts`, `src/skills.ts`, ... |
 | `src/reminder-repeat.ts` | 5 | `src/notes.ts`, `src/remind.ts`, `src/ringkasan.ts`, `tests/berulang.test.mjs`, ... |
 | `src/voice.ts` | 5 | `src/skills.ts`, `src/telegram.ts`, `src/whatsapp_baileys.ts`, `src/whatsapp_cloud.ts`, ... |
 | `src/commands.ts` | 4 | `scripts/set_perintah_telegram.ts`, `src/notes.ts`, `src/telegram.ts`, `tests/telegram-menu-perintah.test.mjs` |
-| `src/admin_auth.ts` | 4 | `src/api-handlers/admin-otp.ts`, `src/api-handlers/baileys-backup.ts`, `src/api-handlers/dataset.ts`, `src/api-handlers/stats.ts` |
+| `src/rate_limit.ts` | 4 | `src/api-handlers/admin-otp.ts`, `src/api-handlers/baileys-backup.ts`, `src/api-handlers/mem0.ts`, `tests/rate-limit.test.mjs` |
 | `src/telegram.ts` | 4 | `src/api-handlers/cron/reminders.ts`, `src/api-handlers/webhook.ts`, `src/index.ts`, `tests/telegram-grup-panggil.test.mjs` |
 | `src/wa_monitor.ts` | 4 | `src/api-handlers/health.ts`, `src/remind.ts`, `src/whatsapp_baileys.ts`, `src/whatsapp_cloud.ts` |
 | `src/neuron.ts` | 4 | `src/api-handlers/stats.ts`, `src/providers.ts`, `tests/cloudflare-neuron.test.mjs`, `tests/neuron.test.mjs` |
 | `src/reminder-dedup.ts` | 4 | `src/remind.ts`, `src/reminder-ubah.ts`, `tests/pengingat-kanal-baileys.test.mjs`, `tests/pengingat.test.mjs` |
 | `src/sticker-manifest.ts` | 4 | `src/skills.ts`, `src/stickers.ts`, `tests/stiker-klasifikasi.test.mjs`, `tests/stiker-teks-konsep.test.mjs` |
 | `src/media.ts` | 4 | `src/telegram.ts`, `src/whatsapp_baileys.ts`, `src/whatsapp_cloud.ts`, `tests/otak-terpisah-dan-konteks.test.mjs` |
-| `src/rate_limit.ts` | 3 | `src/api-handlers/admin-otp.ts`, `src/api-handlers/baileys-backup.ts`, `tests/rate-limit.test.mjs` |
 | `src/baileys_backup_web.ts` | 3 | `src/api-handlers/baileys-backup.ts`, `src/api-handlers/cron/reminders.ts`, `tests/vps-keepalive.test.mjs` |
 | `src/vps_monitor.ts` | 3 | `src/api-handlers/cron/reminders.ts`, `src/baileys_backup_web.ts`, `src/whatsapp_baileys.ts` |
 | `src/vps_keepalive.ts` | 3 | `src/api-handlers/cron/reminders.ts`, `src/baileys_backup_web.ts`, `tests/vps-keepalive.test.mjs` |
@@ -218,7 +223,6 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `src/vps_monitor.ts` | `src/db.ts`, `src/env.ts` |
 | `src/api-handlers/dataset.ts` | `src/admin_auth.ts`, `src/chat_id.ts`, `src/db.ts`, `src/env.ts`, `src/group_db.ts` |
 | `src/timezone.ts` | `src/chat_id.ts` |
-| `src/memory.ts` | `src/chat_id.ts`, `src/db.ts`, `src/group_db.ts`, `src/providers.ts` |
 
 ## API HTTP (src/app/api)
 
@@ -232,6 +236,7 @@ Dihasilkan oleh `npm run map:codebase` dari AST repo lokal. Tidak ada kode aplik
 | `/api/dataset` | `src/app/api/dataset/route.ts` | 11 |
 | `/api/health` | `src/app/api/health/route.ts` | 11 |
 | `/api/laporan` | `src/app/api/laporan/route.ts` | 11 |
+| `/api/mem0` | `src/app/api/mem0/route.ts` | 15 |
 | `/api/stats` | `src/app/api/stats/route.ts` | 11 |
 | `/api/webhook` | `src/app/api/webhook/route.ts` | 11 |
 | `/api/whatsapp` | `src/app/api/whatsapp/route.ts` | 15 |
@@ -319,6 +324,7 @@ Semua tes offline: `npm test`, atau satu berkas `node --import tsx --test tests/
 | `tests/klasifikasi-presisi.test.mjs` | presisi: CURHAT tidak boleh dicatat sebagai fitur / presisi: PERMINTAAN fitur HARUS terdeteksi / presisi: "aku habis 50rb buat makan" (tanpa |
 | `tests/larangan-arahkan-lapor.test.mjs` | bot: ajakan melapor dibuang / bot: balasan normal TIDAK terpengaruh / prompt: ada larangan eksplisit mengarahkan user |
 | `tests/lokasi-tertunda.test.mjs` | butuhLokasi: cuaca terdeteksi / butuhLokasi: waktu & pengingat tetap terdeteksi / butuhLokasi: kiblat, matahari, puasa terdeteksi |
+| `tests/mem0-api.test.mjs` | Mem0 client: operasi direct memakai path, scope, dan payload yang benar / Mem0 client: fallback ke bridge InstaBox saat URL publik 404 lalu  |
 | `tests/memori-bot.test.mjs` | memori: riwayat dari DB diperbesar (40 pesan) / memori: fakta/koreksi diperbesar (15) / memori: riwayat di prompt diperbesar (30) |
 | `tests/memori-pikun.test.mjs` | pikun: ringkasan AKUMULATIF (gabung lama + baru) / pikun: ringkasan lama dibaca sebelum diperbarui / pikun: counter berbasis DB (bukan hanya |
 | `tests/monitoring-valid.test.mjs` | monitoring: ada PROBE AKTIF untuk kunci Cloudflare / monitoring: dashboard MEMBACA provider_cooldown / monitoring: cooldown MEMAKSA status c |
@@ -387,13 +393,13 @@ Semua tes offline: `npm test`, atau satu berkas `node --import tsx --test tests/
 | `src/whatsapp_baileys.ts` | 2751 |
 | `src/web.ts` | 2220 |
 | `src/providers.ts` | 2048 |
-| `src/baileys_backup_web.ts` | 1790 |
+| `src/components/dashboard/Mem0MemoriesPanel.tsx` | 2034 |
+| `src/baileys_backup_web.ts` | 1822 |
 | `src/voice.ts` | 1582 |
 | `src/telegram.ts` | 1466 |
 | `src/media.ts` | 1446 |
 | `src/whatsapp_cloud.ts` | 1400 |
 | `src/admin_auth.ts` | 1334 |
-| `src/api-handlers/stats.ts` | 1295 |
 
 ## Berkas yang tidak boleh diubah tanpa alasan kuat
 

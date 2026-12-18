@@ -273,6 +273,13 @@ export const config = {
   mem0InstaboxMachineId: cleanStr('MEM0_INSTABOX_MACHINE_ID') || 'm_agrark327krfkeeiysvmqvw4i4',
   mem0VpsUrl:
     cleanStr('MEM0_VPS_URL') || 'https://8000-agrark327krfkeeiysvmqvw4i4.instabox.tech',
+  // Token server Mem0 OSS (`Authorization: Token ...`) — hanya dipakai server-side.
+  // Sengaja BUKAN `MEM0_API_KEY` agar tidak bentrok dengan kredensial Mem0 Cloud di env mesin/agent.
+  mem0ApiKey: cleanStr('MEM0_SERVER_API_KEY'),
+  // Fallback exec bridge saat URL port publik InstaBox tidak tersedia.
+  mem0InstaboxMachineName: cleanStr('MEM0_INSTABOX_MACHINE_NAME') || 'bonsai-ai-server',
+  mem0BridgePython: cleanStr('MEM0_BRIDGE_PYTHON') || '/data/mem0/venv/bin/python',
+  mem0BridgePath: cleanStr('MEM0_BRIDGE_PATH') || '/data/mem0/bridge.py',
   vpsWarnBeforeMinutes: num('VPS_WARN_BEFORE_MINUTES', 5),
   vpsMaxRunMinutes: numAllowZero('VPS_MAX_RUN_MINUTES', 120),
   // Anti auto-pause: lease aktivitas control-plane (PUT /activity-leases).

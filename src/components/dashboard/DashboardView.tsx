@@ -21,6 +21,7 @@ import {
 } from '@/components/motion/MotionPrimitives';
 import { AuthGateModal } from '@/components/dashboard/AuthGateModal';
 import { DatasetExplorerPanel } from '@/components/dashboard/DatasetExplorerPanel';
+import { Mem0MemoriesPanel } from '@/components/dashboard/Mem0MemoriesPanel';
 import { ModelMatrixPanel } from '@/components/dashboard/ModelMatrixPanel';
 import {
   formatExactTokens,
@@ -33,7 +34,7 @@ import type { StatsResponse } from '@/types/dashboard';
 
 type RangeKey = 'today' | '7d' | '14d' | '30d' | 'all';
 type PlatformKey = 'all' | 'whatsapp' | 'telegram';
-type TabKey = 'overview' | 'providers' | 'models' | 'history';
+type TabKey = 'overview' | 'providers' | 'models' | 'history' | 'mem0';
 
 const TOKEN_STORAGE_KEY = 'freeaibot_admin_token';
 const EXP_STORAGE_KEY = 'freeaibot_admin_exp';
@@ -671,6 +672,7 @@ export function DashboardView() {
                   { id: 'providers', label: t('dash.tab.providers') },
                   { id: 'models', label: t('dash.tab.models') },
                   { id: 'history', label: t('dash.tab.history') },
+                  { id: 'mem0', label: t('dash.tab.mem0') },
                 ] as const
               ).map((tab) => {
                 const selected = activeTab === tab.id;
@@ -776,6 +778,22 @@ export function DashboardView() {
                       range={range}
                       platform={platform}
                       modelOptions={stats?.modelsBreakdown || []}
+                      refreshSignal={refreshSignal}
+                      onAuthLost={handleAuthLost}
+                    />
+                  </motion.div>
+                )}
+
+                {activeTab === 'mem0' && token && (
+                  <motion.div
+                    key="panel-mem0"
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+                  >
+                    <Mem0MemoriesPanel
+                      token={token}
                       refreshSignal={refreshSignal}
                       onAuthLost={handleAuthLost}
                     />

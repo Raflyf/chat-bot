@@ -65,7 +65,7 @@
  },
  {
   "path": "scripts/gen-codebase-map.ts",
-  "lines": 260,
+  "lines": 262,
   "kind": "scripts",
   "exports": [],
   "imports": [
@@ -86,6 +86,22 @@
  {
   "path": "scripts/make_sticker_sheets.py",
   "lines": 104,
+  "kind": "scripts",
+  "exports": [],
+  "imports": [],
+  "tests": []
+ },
+ {
+  "path": "scripts/mem0-vps/bridge.py",
+  "lines": 82,
+  "kind": "scripts",
+  "exports": [],
+  "imports": [],
+  "tests": []
+ },
+ {
+  "path": "scripts/mem0-vps/server.py",
+  "lines": 410,
   "kind": "scripts",
   "exports": [],
   "imports": [],
@@ -590,7 +606,7 @@
  },
  {
   "path": "src/api-handlers/baileys-backup.ts",
-  "lines": 227,
+  "lines": 240,
   "kind": "src",
   "exports": [
    "iface BaileysBackupHandlerDeps",
@@ -637,7 +653,7 @@
  },
  {
   "path": "src/api-handlers/cron/reminders.ts",
-  "lines": 163,
+  "lines": 193,
   "kind": "src",
   "exports": [
    "fn handler"
@@ -702,6 +718,22 @@
    "@vercel/node",
    "../db.js",
    "../env.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/api-handlers/mem0.ts",
+  "lines": 443,
+  "kind": "src",
+  "exports": [
+   "iface Mem0HandlerDeps",
+   "fn createMem0Handler"
+  ],
+  "imports": [
+   "@vercel/node",
+   "../admin_auth.js",
+   "../rate_limit.js",
+   "../mem0_vps.js"
   ],
   "tests": []
  },
@@ -897,6 +929,23 @@
   "tests": []
  },
  {
+  "path": "src/app/api/mem0/route.ts",
+  "lines": 15,
+  "kind": "src",
+  "exports": [
+   "const runtime",
+   "const dynamic",
+   "const maxDuration",
+   "fn GET",
+   "fn POST"
+  ],
+  "imports": [
+   "@/lib/vercel-bridge",
+   "@/api-handlers/mem0"
+  ],
+  "tests": []
+ },
+ {
   "path": "src/app/api/stats/route.ts",
   "lines": 11,
   "kind": "src",
@@ -1031,11 +1080,13 @@
  },
  {
   "path": "src/baileys_backup_web.ts",
-  "lines": 1790,
+  "lines": 1822,
   "kind": "src",
   "exports": [
    "const BAILEYS_BACKUP_CLOUD_FILENAME",
+   "const MEM0_VPS_CLOUD_FILENAME",
    "const BAILEYS_BACKUP_DESKTOP_FILENAME",
+   "type VpsKind",
    "const DESKTOP_HEARTBEAT_TTL_SECS",
    "const BAILEYS_BACKUP_RELEASE_URL",
    "type VpsAvailability",
@@ -1060,6 +1111,7 @@
    "fn appendCloudEvent",
    "fn bacaCloudDanDesktopState",
    "fn simpanCloudState",
+   "fn getVpsDepsForKind",
    "fn fetchLiveInstaboxMachine",
    "fn triggerInstaboxResume",
    "fn buildKeepaliveView",
@@ -1194,7 +1246,7 @@
  },
  {
   "path": "src/components/dashboard/DashboardView.tsx",
-  "lines": 802,
+  "lines": 826,
   "kind": "src",
   "exports": [
    "fn DashboardView"
@@ -1208,6 +1260,7 @@
    "@/components/motion/MotionPrimitives",
    "@/components/dashboard/AuthGateModal",
    "@/components/dashboard/DatasetExplorerPanel",
+   "@/components/dashboard/Mem0MemoriesPanel",
    "@/components/dashboard/ModelMatrixPanel",
    "@/components/dashboard/PoolsAndUpstreamPanel",
    "@/components/dashboard/VpsControlDeck",
@@ -1231,6 +1284,23 @@
    "@/components/motion/MotionPrimitives",
    "@/lib/i18n",
    "@/lib/wasm-relay",
+   "@/types/dashboard"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/components/dashboard/Mem0MemoriesPanel.tsx",
+  "lines": 2034,
+  "kind": "src",
+  "exports": [
+   "fn Mem0MemoriesPanel"
+  ],
+  "imports": [
+   "react",
+   "motion/react",
+   "@/components/icons/SwitchboardIcons",
+   "@/components/motion/MotionPrimitives",
+   "@/lib/i18n",
    "@/types/dashboard"
   ],
   "tests": []
@@ -1272,7 +1342,7 @@
  },
  {
   "path": "src/components/dashboard/VpsControlDeck.tsx",
-  "lines": 615,
+  "lines": 652,
   "kind": "src",
   "exports": [
    "fn VpsControlDeck"
@@ -1507,7 +1577,7 @@
  },
  {
   "path": "src/env.ts",
-  "lines": 347,
+  "lines": 359,
   "kind": "src",
   "exports": [
    "const config",
@@ -1738,7 +1808,7 @@
  },
  {
   "path": "src/lib/i18n.tsx",
-  "lines": 362,
+  "lines": 586,
   "kind": "src",
   "exports": [
    "type Lang",
@@ -1888,6 +1958,34 @@
    "mammoth",
    "node:zlib",
    "./media_guard.js"
+  ],
+  "tests": []
+ },
+ {
+  "path": "src/mem0_vps.ts",
+  "lines": 513,
+  "kind": "src",
+  "exports": [
+   "type Mem0Transport",
+   "iface Mem0MemoryItem",
+   "iface Mem0HealthInfo",
+   "iface Mem0Facet",
+   "iface Mem0ServerStats",
+   "iface Mem0HistoryItem",
+   "iface Mem0ListResult",
+   "iface Mem0SearchResult",
+   "iface Mem0AddResult",
+   "type Mem0ErrorCode",
+   "class Mem0ApiError",
+   "iface Mem0ClientOptions",
+   "iface Mem0ScopeInput",
+   "iface Mem0AddInput",
+   "fn createMem0Client",
+   "type Mem0Client",
+   "const mem0Client"
+  ],
+  "imports": [
+   "./env.js"
   ],
   "tests": []
  },
@@ -2375,7 +2473,7 @@
  },
  {
   "path": "src/types/dashboard.ts",
-  "lines": 212,
+  "lines": 282,
   "kind": "src",
   "exports": [
    "iface AuthStateResponse",
@@ -2386,7 +2484,14 @@
    "iface VpsKeepaliveView",
    "iface VpsEventItem",
    "iface VpsSnapshotView",
-   "iface DatasetPairItem"
+   "iface DatasetPairItem",
+   "type Mem0Transport",
+   "iface Mem0MemoryItem",
+   "iface Mem0FacetItem",
+   "iface Mem0HistoryItem",
+   "iface Mem0ServerInfo",
+   "iface Mem0OverviewPayload",
+   "iface Mem0ListPayload"
   ],
   "imports": [],
   "tests": []
@@ -2491,11 +2596,13 @@
  },
  {
   "path": "src/vps_keepalive.ts",
-  "lines": 593,
+  "lines": 601,
   "kind": "src",
   "exports": [
    "const KEEPALIVE_STATE_FILENAME",
+   "const MEM0_KEEPALIVE_STATE_FILENAME",
    "const KEEPALIVE_LEASE_ID",
+   "const MEM0_KEEPALIVE_LEASE_ID",
    "const MIN_KEEPALIVE_INTERVAL_SECS",
    "const MAX_KEEPALIVE_LEASE_TTL_SECS",
    "type KeepaliveSource",
@@ -3626,6 +3733,23 @@
    "butuhLokasi: obrolan biasa TIDAK terdeteksi",
    "butuhLokasi: mencakup SEMUA yang berkaitanDenganWaktu",
    "butuhLokasi: tidak ada false positive pada kalimat panjang"
+  ]
+ },
+ {
+  "path": "tests/mem0-api.test.mjs",
+  "lines": 549,
+  "kind": "tests",
+  "exports": [],
+  "imports": [
+   "node:test",
+   "node:assert/strict"
+  ],
+  "tests": [
+   "Mem0 client: operasi direct memakai path, scope, dan payload yang benar",
+   "Mem0 client: fallback ke bridge InstaBox saat URL publik 404 lalu pulih setelah cooldown",
+   "Mem0 handler: auth fail-closed, validasi input, dan rate limit",
+   "Mem0 handler: GET overview/list/search mengembalikan payload UI yang dinormalisasi",
+   "Mem0 handler: POST add/update/delete/delete_many & pemetaan error upstream"
   ]
  },
  {
