@@ -492,7 +492,7 @@ token ke dokumen, commit, atau log.
 
 | Harness | Status | Lokasi Konfigurasi | Bukti |
 | :--- | :--- | :--- | :--- |
-| OpenCode | Aktif (plugin V2 termuat; tool live; auto-capture event-driven terverifikasi end-to-end 2026-12-19) | `~/.config/opencode/opencode.json`, `~/.config/opencode/vendor/mem0-opencode-plugin` (`@mem0/opencode-plugin` v0.4.1 + adapter V2 lokal; helper `dist/capture.js`) | V2 adapter dimuat OpenCode 2.6.3/Bun; 10 tool native terdaftar; auto-capture memakai event `session.execution.succeeded` + `session.idle` (debounce 1.5 dtk per sesi), membaca `ctx.session.context({sessionID})`, dedupe hash, lalu `legacy.tool.add_memory.execute({text, metadata, infer:true})`; uji live 2026-12-19 lewat Bun + plugin asli menulis 3 memori fixture `type=auto_capture`, `source=opencode`, `session_id=ses_selftest_mem0_20261219` ke VPS lalu ketiga fixture dihapus dan total kembali 93 |
+| OpenCode | Aktif (plugin V2 termuat; tool live; auto-capture event-driven; mid-run self-learning + compaction flush ditambahkan dan diuji integration 2026-12-19, perlu restart OpenCode untuk aktif di proses berjalan) | `~/.config/opencode/opencode.json`, `~/.config/opencode/vendor/mem0-opencode-plugin` (`@mem0/opencode-plugin` v0.4.1 + adapter V2 lokal; helper `dist/capture.js`, `dist/capture-state.js`, `dist/auto-capture.js`) | Adapter V2 dimuat OpenCode 2.6.3/Bun; 10 tool native terdaftar; auto-capture berlangganan 12 event V2 (`session.execution.*`, `session.step.*`, `session.tool.*`, `session.compaction.started`, `session.idle`), menduplikasi hash lintas instance lewat `~/.mem0/opencode-capture-state.json`, dan memanggil `legacy.tool.add_memory.execute({text, messages, metadata, infer:true})`; uji live versi sebelumnya menulis 3 memori fixture lalu dibersihkan sampai total 93; integration test baru lulus (`ALL AUTO-CAPTURE TESTS PASSED`, 5 skenario) |
 | Antigravity | Plugin official 0.3.3 terpasang; terverifikasi pra-migrasi; belum ada sesi live pasca-migrasi | `~/.gemini/config/plugins/mem0` (hooks `PreInvocation`, `PostToolUse`, `Stop`), data dir `~/.gemini/antigravity/plugin_data/mem0` | 79 events (04:24–10:13Z), 6 flush `semantic-succeeded`, 4 memori `agent_id=antigravity` (`source=antigravity_plugin`, 09:35–10:06Z), `retrievals=0`; proses tidak berjalan saat audit 11:40Z; perlu restart + sesi baru untuk bukti live pasca-migrasi |
 | Codex CLI/Desktop | Hook/konfigurasi official 0.3.3 + trust terpasang; belum ada event live | `~/.codex/plugins/mem0`, `~/.codex/hooks.json`, `~/.codex/config.toml` (`[mcp_servers.mem0]`, `[hooks.state]` trust 8 hook mem0) | Smoke test pra-migrasi OK (`hooks/list` 23/23 `trusted`, MCP `search_memories`); `~/.mem0/codex-plugin/evidence.sqlite3` `events=0` saat audit 11:40Z; app tidak berjalan |
 | Claude Code CLI | File disiapkan, CLI belum terpasang | `~/.claude/plugins/marketplaces/mem0-plugins`, cache plugin, `~/.claude/settings.json`, data dir `~/.claude/plugins/data/mem0-mem0-plugins` | Hook/perintah diuji manual; belum ada binary `claude` untuk uji aplikasi penuh |
@@ -512,30 +512,49 @@ Catatan operasional plugin:
   `execute.before`/`execute.after`, `compaction`, serta 10 tool via `ctx.tool.transform`.
   Tutup/restart OpenCode bila hot-reload watcher tidak memuat ulang; backup upstream 0.4.1 ada di
   `%TEMP%\opencode\mem0-opencode-plugin-v044-backup\`.
-- Perilaku auto-memory OpenCode (sejak update 2026-12-19): setiap prompt user tetap mencari memori
-  relevan dan menyuntikkan konteks; adapter berlangganan event `session.execution.succeeded`
-  dan `session.idle` lewat `ctx.event.subscribe`, menjadwalkan capture dengan debounce 1.5 detik per
-  `sessionID`, lalu membaca `ctx.session.context({sessionID})`. Dua jalur capture:
-  1. **Exchange terakhir** (`capture_mode: exchange`): `buildCaptureMessages` mengirim transkrip
-     user/assistant bergantian plus `AUTO_CAPTURE_INSTRUCTIONS` (instruksi ekstraksi engineering:
-     keputusan, akar masalah, perbaikan terverifikasi, angka/path konkret; abaikan basa-basi)
-     lewat `legacy.tool.add_memory.execute({ messages, metadata, infer: true })`; metadata berisi
-     `type: auto_capture`, `source: opencode`, `session_id`, `kind` hasil `classifyCaptureKind`,
-     `capture_mode: exchange`, dan `assistant_message_id` bila ada.
-  2. **Session digest** (`capture_mode: session_digest`): `buildSessionDigest` +
-     `SESSION_DIGEST_INSTRUCTIONS` merangkum sesi panjang; aktif saat transkrip minimal
-     `MIN_DIGEST_CHARS=1500` dan `MIN_DIGEST_TURNS=4`, di-throttle tiap +3 turn, diduplikasi hash
-     SHA-256; metadata `type: session_summary`, `kind: session_digest`; dapat dimatikan dengan
-     `MEM0_SESSION_DIGEST=0`. `legacy.js` menerima `messages[]` + `custom_instructions` dan
-     meneruskannya sebagai `prompt` upstream, tetap kompatibel dengan `text`.
-  Hash dedupe (`hashExchange`, Set 256 entri) mencegah capture ulang exchange yang sama. Gateway
-  memetakan `source: opencode` -> `agent_id: opencode`, `app_id` proyek/workspace -> `app_id`
-  kanonik (mis. `opensource`), `run_id` = label app, dan `metadata.session_id` dipertahankan.
-  Helper murni ada di `dist/capture.js` dan diuji unit (`node --test`). Uji live 2026-12-19 via Bun
-  + plugin asli terhadap gateway VPS menghasilkan memori teknis kaya (keputusan, akar masalah,
-  angka verifikasi), bukan sekadar `"User wants ..."`; seluruh fixture `ses_selftest*` (10 item)
-  dibersihkan lewat `cleanup_fixtures.py` sampai `fixtures_left 0` dan total kembali 93.
-  OpenCode perlu restart agar proses baru memuat `dist/index.js` versi ini.
+- Perilaku auto-memory OpenCode (update mid-run 2026-12-19): setiap prompt user tetap mencari memori
+  relevan dan menyuntikkan konteks; adapter berlangganan event V2 lewat `ctx.event.subscribe`:
+  `session.execution.started/succeeded/failed/interrupted`, `session.idle`,
+  `session.compaction.started`, `session.step.ended/failed`,
+  `session.tool.input.started/called/failed/success`. Logika orkestrasi ada di
+  `dist/auto-capture.js`; helper murni di `dist/capture.js`; dedupe persisten di
+  `dist/capture-state.js` (`~/.mem0/opencode-capture-state.json`, override
+  `MEM0_CAPTURE_STATE_FILE`; 600 hash / 14 hari / 80 sesi terakhir).
+  1. **Self-learning mid-run** (`capture_mode: self_learning`, `kind: error_resolution`):
+     `session.tool.failed` menyimpan rantai kegagalan (tool, input, error); kegagalan berikutnya
+     pada batch paralel digabung, success di step berbeda (atau jeda >= 1,2 dtk) memicu capture
+     `tool.recovery` setelah debounce 0,7 dtk. Jika belum ada success, `session.step.ended` yang
+     berisi catatan perbaikan (`FIX_NOTE_RE`) memicu capture `step.fix_notes`. Payload
+     `buildSelfCorrectionPayload` + `SELF_CORRECTION_INSTRUCTIONS` memuat error, input, catatan
+     agen, dan bukti tool sukses; metadata `type: auto_capture`, `source: opencode`,
+     `capture_mode: self_learning`, `trigger`, `phase: during_execution`, `failed_tool`.
+  2. **Progress per step** (`capture_mode: incremental_step`, `phase: during_execution`):
+     `session.step.ended` mengambil `ctx.session.context`, memilih pesan asisten baru setelah cursor
+     sesi (hash belum terlihat), lalu menyimpan bila ada sinyal error/fix/verifikasi kuat, atau
+     akumulasi >= 2 pesan dengan sinyal learning, atau >= 4 step, atau >= 60 dtk sejak capture
+     terakhir; cooldown 6 dtk dan instruksi `INCREMENTAL_CAPTURE_INSTRUCTIONS`.
+  3. **Flush sebelum compaction** (`capture_mode: pre_compaction` + `session_digest`,
+     `phase: before_compaction`): `session.compaction.started` membatalkan timer step/final,
+     segera membaca konteks pra-kompaksi, menulis self-correction tertunda, progress baru, dan
+     digest paksa bila >= 4 turn / >= 1500 karakter. Ini mencegah learning hilang oleh compaction.
+  4. **Fallback akhir eksekusi** (`capture_mode: exchange`, `phase: end_of_execution` atau
+     `failed_execution`): `session.execution.succeeded` / `session.idle` (debounce 1,2 dtk) dan
+     `session.execution.failed/interrupted` (debounce 0,5 dtk) menulis sisa progress + exchange
+     terakhir yang belum tercatat, lalu digest sesi multi-turn (`capture_mode: session_digest`,
+     tiap +3 turn, `kind: session_summary`, `type: session_summary`; dapat dimatikan dengan
+     `MEM0_SESSION_DIGEST=0`). `legacy.js` menerima `messages[]` + `custom_instructions`.
+  Dedupe SHA-256 (`claim` sebelum panggilan LLM, `release` bila capture gagal) mencegah ekstraksi
+  ganda dari event ganda, restart, atau beberapa instance plugin; cursor `lastAssistantId`,
+  `seenAssistantHashes`, `lastDigestTurns` disimpan per sesi. Gateway memetakan `source: opencode`
+  -> `agent_id: opencode`, `app_id` proyek/workspace -> `app_id` kanonik, `run_id` = label app, dan
+  mempertahankan `metadata.session_id`.
+  Uji live versi sebelumnya (2026-12-19) lewat Bun + plugin asli menulis memori teknis kaya lalu
+  seluruh fixture dibersihkan sampai total 93. Audit lanjutan menemukan 31 memori duplikat
+  (`ses_d7343ce36ffdIVKDp1sIp4UdHs`, 14:28:49–14:29:03Z) akibat capture akhir berulang tanpa state
+  persisten; semuanya dihapus dan total kembali 93 (rafly 78 + mem0-cloud-demo 15). Versi mid-run
+  diuji integration via Node (5 skenario: self-correction `tool.recovery`, `step.fix_notes`,
+  incremental step, compaction flush + digest, dedupe lintas instance, retry setelah gagal) dan
+  `bun -e import('./index.js')` sukses. Restart OpenCode agar proses memuat `dist/index.js` baru.
 - Status provenance VPS per 2026-12-18 ~11:40Z: 86 memori dengan `agent_id` `cloud-import` 61,
   `sync` 20, `antigravity` 4, `vps-import` 1; `created_at` terbaru 10:13:10Z dan 0 memori baru
   setelah 10:30Z. Belum ada auto-capture live pasca-migrasi dari harness mana pun; state berasal dari
