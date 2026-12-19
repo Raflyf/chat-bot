@@ -43,6 +43,13 @@ HISTORY_DB_PATH = os.environ.get("MEM0_HISTORY_DB_PATH", "/data/mem0/official/hi
 UPSTREAM_TIMEOUT = float(os.environ.get("MEM0_UPSTREAM_TIMEOUT", "110"))
 ALL_MEMORIES_LIMIT = 1000
 APP_VERSION = "2.2.1-official"
+# /v1/ping, /v1/stats, dan add dengan infer=true semuanya butuh ringkasan
+# konfigurasi upstream. Tanpa cache, tiap panggilan menulis baris /configure
+# baru ke request log resmi dan membuat dashboard tampak seperti polling.
+CONFIG_CACHE_TTL = float(os.environ.get("MEM0_CONFIG_CACHE_TTL", "900"))
+_config_summary_cache: Dict[str, Any] = {}
+_config_summary_cached_at = 0.0
+_config_summary_lock = threading.Lock()
 
 # ---------------------------------------------------------------------------
 # Scope kanonik: nama jelas (user/proyek/harness/pekerjaan), bukan angka/hash
@@ -377,12 +384,31 @@ def _upstream(
         return resp.text
 
 
-def _upstream_config_summary() -> Dict[str, Any]:
+def _invalidate_config_summary() -> None:
+    global _config_summary_cached_at
+    with _config_summary_lock:
+        _config_summary_cache.clear()
+        _config_summary_cached_at = 0.0
+
+
+def _upstream_config_summary(*, force: bool = False) -> Dict[str, Any]:
+    global _config_summary_cached_at
+    now = time.monotonic()
+    if not force:
+        with _config_summary_lock:
+            if (
+                _config_summary_cache
+                and (now - _config_summary_cached_at) < CONFIG_CACHE_TTL
+            ):
+                return dict(_config_summary_cache)
     summary: Dict[str, Any] = {}
     try:
         cfg = _upstream("GET", "/configure", timeout=10)
     except HTTPException:
-        return summary
+        # Upstream sementara gagal: pakai ringkasan terakhir yang masih valid
+        # agar ping/stats/add tidak ikut gagal hanya karena metadata config.
+        with _config_summary_lock:
+            return dict(_config_summary_cache)
     if not isinstance(cfg, dict):
         return summary
     llm = cfg.get("llm") if isinstance(cfg.get("llm"), dict) else {}
@@ -402,7 +428,11 @@ def _upstream_config_summary() -> Dict[str, Any]:
             summary["embedding_dims"] = int(vec_cfg["embedding_model_dims"])
         except (TypeError, ValueError):
             pass
-    return summary
+    with _config_summary_lock:
+        _config_summary_cache.clear()
+        _config_summary_cache.update(summary)
+        _config_summary_cached_at = time.monotonic()
+    return dict(summary)
 
 
 # ---------------------------------------------------------------------------
@@ -941,6 +971,27 @@ def history(limit: int = Query(20, ge=1, le=100)):
     return {"count": len(results), "results": results}
 
 
+@app.get("/v1/requests/", dependencies=[Depends(verify_auth)])
+def request_logs(limit: int = Query(50, ge=1, le=200)):
+    """Recent API request logs untuk agent/desktop tanpa JWT dashboard.
+
+    Upstream `/requests` hanya menerima admin JWT; gateway memanggilnya dengan
+    API key upstream lalu membungkus hasil dengan bentuk paginasi yang sama
+    seperti `/v1/memories/` dan `/v1/entities/`.
+    """
+    res = _upstream("GET", "/requests", params={"limit": limit})
+    items = res if isinstance(res, list) else (
+        res.get("results", []) if isinstance(res, dict) else []
+    )
+    results = [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+    return {
+        "count": len(results),
+        "total": len(results),
+        "limit": limit,
+        "results": results,
+    }
+
+
 @app.post("/v3/memories/add/", dependencies=[Depends(verify_auth)])
 @app.post("/v1/memories/", dependencies=[Depends(verify_auth)])
 def add_memories(body: Dict[str, Any], request: Request):
@@ -1380,4 +1431,10 @@ async def official_passthrough(full_path: str, request: Request):
         if key.lower() in {"content-length", "content-encoding", "transfer-encoding", "connection"}:
             continue
         response_headers[key] = value
+    if (
+        request.method == "POST"
+        and full_path.strip("/") == "configure"
+        and 200 <= resp.status_code < 300
+    ):
+        _invalidate_config_summary()
     return Response(content=resp.content, status_code=resp.status_code, headers=response_headers)

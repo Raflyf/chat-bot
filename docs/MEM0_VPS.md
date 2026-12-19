@@ -112,6 +112,19 @@ berikutnya (maksimal 5 attempt). Event gateway yang gagal menyimpan detail error
 - Event async disimpan in-memory (maks 500, evict event non-PENDING). Event ID yang tidak dikenal
   mengembalikan status `SUCCEEDED` sintetis untuk kompatibilitas klien Platform.
 - `GET /health` mengembalikan `{"status":"ok","backend":"mem0-oss-official","version":"2.2.1","upstream":true}`.
+- `GET /configure` upstream di-cache di gateway dengan TTL `MEM0_CONFIG_CACHE_TTL` (default `900` detik);
+  `POST /configure` sukses menginvalidasi cache. `/v1/ping/`, `/v1/stats/`, dan pre-add `infer=true`
+  membaca ringkasan cache, jadi `GET /configure` tidak lagi dipanggil setiap request. Route `/configure`
+  upstream hanya mengembalikan `get_current_config()` (tanpa panggilan LLM/embedding), sehingga bukan
+  pemakan kuota; sebelumnya noise ini muncul karena gateway memanggilnya di setiap ping/stats/add.
+  Verifikasi 2026-12-19: setelah restart, panggilan pertama menambah 1 baris `GET /configure` di log
+  kontainer resmi, lalu burst 5 panggilan campuran `/v1/ping/` + `/v1/stats/` menambah 0 baris.
+- `GET /v1/requests/` mem-proxy request ber-auth admin key gateway ke upstream resmi `/requests`
+  (backup sebelum perubahan: `/data/mem0/server.py.bak-20261219-requests-route`) dan membungkus
+  hasilnya dalam bentuk paginasi `{results, ...}` agar bisa dibaca dashboard/Monitor. Verifikasi
+  live 2026-12-19: HTTP `200`, 5 hasil pada limit awal, `/v1/stats/` total tetap 93.
+- Timestamp di halaman dashboard `Memories`, `Entities`, dan `Requests` memakai waktu lokal dengan
+  jam: `MMM d, yyyy HH:mm` (plus tooltip `PPpp` di Entities) dan `HH:mm:ss` untuk log request.
 
 Deploy ulang gateway:
 
@@ -120,6 +133,50 @@ sudo cp scripts/mem0-vps/server.py /data/mem0/server.py
 sudo systemctl restart mem0-server.service
 curl -s http://127.0.0.1:8000/health
 ```
+
+## Dashboard Resmi (UI/UX, 2026-12-19)
+
+Source dashboard resmi berada di `/data/mem0/official/repo/server/dashboard` dan dijalankan sebagai
+image `mem0-official-dashboard:2.2.1` (`mem0-official-dashboard-1`, port `0.0.0.0:3000`). Halaman
+`/dashboard/memories`, `/dashboard/requests`, dan `/dashboard/entities` dirombak di source tersebut
+lalu image di-build ulang dan container di-recreate.
+
+Fitur dashboard:
+
+- `Memories`: pencarian teks/ID/metadata, filter `User`, `Agent`, `App / project`, `Source`,
+  `Category`, `Run / job label`, rentang tanggal `Created from`/`Created to`, 8 mode sort
+  (termasuk header kolom yang bisa diklik), `Rows per page` 20/50/100, kartu statistik
+  (total, match, top user, top agent), chip filter aktif + `Reset all` (mengembalikan filter dan
+  sort), pagination, detail sheet dengan tombol copy & metadata JSON, modal hapus.
+- `Requests`: pencarian path/method/status, filter method, kelas status (`2xx/3xx`, `4xx`, `5xx`),
+  tipe auth, rentang tanggal, 6 mode sort (newest/oldest/latency/status), `Rows per page`,
+  kartu `Total Requests`/`Success Rate`/`Avg Latency`, chip filter aktif + `Reset all`.
+- `Entities`: pencarian entity, filter tipe (`user`/`agent`/`run`), 7 mode sort, kartu statistik
+  per tipe, `Reset all`.
+- Aksesibilitas: semua `select`/`input`/kontrol utama memiliki `aria-label`; navigasi mobile punya
+  `aria-current` untuk halaman aktif.
+- Responsif: pada viewport `< lg` sidebar desktop diganti header mobile fixed (brand, link
+  `Requests`/`Memories`/`Entities`, menu akun), konten penuh tanpa overflow horizontal; tabel
+  menggulir horizontal di dalam `overflow-x-auto`. Viewport Radix `ScrollArea` di-override menjadi
+  block pada mobile agar lebar konten tidak melebar mengikuti `min-w` tabel.
+
+Rebuild/deploy dashboard:
+
+```bash
+cd /data/mem0/official
+docker compose build dashboard
+docker compose up -d --no-deps dashboard
+# cek lokal di VPS
+curl -sI http://127.0.0.1:3000/login | head -1
+```
+
+Verifikasi live 2026-12-19 (auth admin + header port privat): login `200`, ketiga halaman `200`;
+filter agent `opencode` -> 7 baris; sort `created_at:asc` -> chip `Sort: Oldest created first`;
+pagination `Next` berpindah halaman; `Reset all` mengembalikan filter & sort; filter method `POST`
++ sort `Slowest latency first` di Requests berfungsi; pencarian `opencode` di Entities -> 1 baris
+`Agent opencode (7)`; `Reset all` mengembalikan default; desktop `1440x900` dan mobile `390x844`
+tanpa overflow horizontal; 0 console error, 0 page error, 0 request 4xx/5xx saat verifikasi.
+Data produksi tetap 93 memori (78 `rafly` + 15 `mem0-cloud-demo`).
 
 ## Backup, Restore, dan Prune Log
 
@@ -373,7 +430,8 @@ Backup sebelum migrasi (dibuat dan divalidasi `pg_restore --list`, 27 entri):
 - Backup penuh pra-migrasi: `/data/backups/mem0/mem0-full-20261218-110748.tar.gz`.
 - Backup gateway lama: `/data/backups/mem0/server.py.pre-scope-rename.bak`.
 
-Gateway `scripts/mem0-vps/server.py` (deployed SHA-256 `35986253edcc7895c3996983ea4ecd6bc09201b7193201d260e49ce1400b9bd6`):
+Gateway `scripts/mem0-vps/server.py` (deployed SHA-256 `bd2cc5ca1b4884dc4412352e5c9ca30e526f4e745ced90b13d022f89e149049e`,
+termasuk cache `/configure` dan route `/v1/requests/`):
 
 - `add_memories`: memetakan alias user/app/agent, mengubah `agent_id` hash (`local-*`/`*-<10hex>`) menjadi nama harness dari `source`/`X-Application`, menjadikan `run_id` label proyek/pekerjaan, dan menyimpan ID sesi di `metadata.session_id`. Default app tanpa konteks (mis. DSH) = `rafly-workspace`.
 - `_platform_search` / `list_memories`: alias lama tetap dilayani (`user_e82e08f590f5`/`12763525`/`12758049` -> `rafly`, `12763252` -> `mem0-cloud-demo`, `project` -> `rafly-workspace`, `Raflyf-chat-bot` -> `chat-bot-rebuild`, `Raflyf-RaflyfPorto` -> `porto-migrasi`, dll.). Filter `app_id=rafly-workspace` dibuka menjadi lintas proyek milik user agar pencarian dari workspace root tidak false-empty. Filter `run_id=<id sesi>` mencocokkan `run_id` atau `metadata.session_id`.
@@ -405,6 +463,15 @@ Bukti verifikasi pasca-migrasi (gateway `http://127.0.0.1:8000`, 2026-12-18):
 - Dashboard aplikasi (`src/baileys_backup_web.ts`, `src/api-handlers/cron/reminders.ts`)
   sudah memanggil keepalive dan auto-resume untuk `mem0` (`MEM0_KEEPALIVE_LEASE_ID`,
   `getVpsDepsForKind('mem0')`); toggle ada di kartu Mem0 pada dashboard web.
+- Verifikasi auto-resume InstaBox (2026-12-19): `__mem0_vps_state.json` mencatat
+  `autoResumeEnabled: true`, `lastResumeAttemptAt: 1797676751` (`2026-12-19T10:39:11Z`),
+  `lastResumeSource: cron`, HTTP `202`; machine `m_agrark327krfkeeiysvmqvw4i4` `running`
+  dengan `runStartedAt 2026-12-19T10:39:11.881317Z` dan `autoSuspendAfterSeconds: 1800`.
+  Machine Baileys (`m_agq7ntihvch5wkk7jz6xvjicji`) juga `running` lewat cron
+  (`lastResumeAttemptAt: 1797682869` / `12:21:09Z`, `runStartedAt 12:21:10Z`). Pemanggilan
+  cron live mengembalikan `ok: true`, `vps_monitor.state: running`, `baileys_auto_resume:
+  already_running`, `mem0_auto_resume: already_running`; flag keepalive lease keduanya sedang
+  `enabled: false`, sehingga auto-resume cron adalah jalur pemulihan yang aktif.
 
 ## Verifikasi Cepat
 
@@ -425,7 +492,7 @@ token ke dokumen, commit, atau log.
 
 | Harness | Status | Lokasi Konfigurasi | Bukti |
 | :--- | :--- | :--- | :--- |
-| OpenCode | Aktif (plugin V2 termuat; tool live; auto-capture live menunggu 3 pesan user setelah reload) | `~/.config/opencode/opencode.json`, `~/.config/opencode/vendor/mem0-opencode-plugin` (`@mem0/opencode-plugin` v0.4.1 + adapter V2 lokal) | V2 adapter dimuat watcher OpenCode 2.6.3 (`run=66cdccea`, 2026-12-18T11:32:58Z) tanpa error; 10 tool native terdaftar; `search_memories` mengembalikan memori nyata VPS; auto-capture tiap 3 pesan user (`infer=true`) terverifikasi lewat mock gateway (`POST /v3/memories/add/`, `user_id=rafly`, `app_id=project` -> `rafly-workspace`, `metadata.session_id`); VPS masih 86 memori per 11:40Z |
+| OpenCode | Aktif (plugin V2 termuat; tool live; auto-capture event-driven terverifikasi end-to-end 2026-12-19) | `~/.config/opencode/opencode.json`, `~/.config/opencode/vendor/mem0-opencode-plugin` (`@mem0/opencode-plugin` v0.4.1 + adapter V2 lokal; helper `dist/capture.js`) | V2 adapter dimuat OpenCode 2.6.3/Bun; 10 tool native terdaftar; auto-capture memakai event `session.execution.succeeded` + `session.idle` (debounce 1.5 dtk per sesi), membaca `ctx.session.context({sessionID})`, dedupe hash, lalu `legacy.tool.add_memory.execute({text, metadata, infer:true})`; uji live 2026-12-19 lewat Bun + plugin asli menulis 3 memori fixture `type=auto_capture`, `source=opencode`, `session_id=ses_selftest_mem0_20261219` ke VPS lalu ketiga fixture dihapus dan total kembali 93 |
 | Antigravity | Plugin official 0.3.3 terpasang; terverifikasi pra-migrasi; belum ada sesi live pasca-migrasi | `~/.gemini/config/plugins/mem0` (hooks `PreInvocation`, `PostToolUse`, `Stop`), data dir `~/.gemini/antigravity/plugin_data/mem0` | 79 events (04:24–10:13Z), 6 flush `semantic-succeeded`, 4 memori `agent_id=antigravity` (`source=antigravity_plugin`, 09:35–10:06Z), `retrievals=0`; proses tidak berjalan saat audit 11:40Z; perlu restart + sesi baru untuk bukti live pasca-migrasi |
 | Codex CLI/Desktop | Hook/konfigurasi official 0.3.3 + trust terpasang; belum ada event live | `~/.codex/plugins/mem0`, `~/.codex/hooks.json`, `~/.codex/config.toml` (`[mcp_servers.mem0]`, `[hooks.state]` trust 8 hook mem0) | Smoke test pra-migrasi OK (`hooks/list` 23/23 `trusted`, MCP `search_memories`); `~/.mem0/codex-plugin/evidence.sqlite3` `events=0` saat audit 11:40Z; app tidak berjalan |
 | Claude Code CLI | File disiapkan, CLI belum terpasang | `~/.claude/plugins/marketplaces/mem0-plugins`, cache plugin, `~/.claude/settings.json`, data dir `~/.claude/plugins/data/mem0-mem0-plugins` | Hook/perintah diuji manual; belum ada binary `claude` untuk uji aplikasi penuh |
@@ -445,13 +512,30 @@ Catatan operasional plugin:
   `execute.before`/`execute.after`, `compaction`, serta 10 tool via `ctx.tool.transform`.
   Tutup/restart OpenCode bila hot-reload watcher tidak memuat ulang; backup upstream 0.4.1 ada di
   `%TEMP%\opencode\mem0-opencode-plugin-v044-backup\`.
-- Perilaku auto-memory OpenCode (setelah plugin V2 dimuat): setiap prompt user mencari memori
-  relevan; pada pesan user ke-3 (`msgCount % 3 === 0`, teks >= 10 karakter) plugin memanggil
-  `mem0.add(..., { user_id, app_id, metadata: { type: "auto_capture", source: "opencode",
-  session_id, branch }, infer: true })`; setiap 5 pesan menambah arahan `add_memory`; saat compaction
-  menyimpan ringkasan sesi (`type: "session_state"`, `infer: true`). Pesan sebelum plugin dimuat
-  tidak di-capture retroaktif. Gateway memetakan `source: opencode` -> `agent_id: opencode`,
-  `app_id: project` -> `rafly-workspace`, `run_id` = label app, dan `metadata.session_id` dipertahankan.
+- Perilaku auto-memory OpenCode (sejak update 2026-12-19): setiap prompt user tetap mencari memori
+  relevan dan menyuntikkan konteks; adapter berlangganan event `session.execution.succeeded`
+  dan `session.idle` lewat `ctx.event.subscribe`, menjadwalkan capture dengan debounce 1.5 detik per
+  `sessionID`, lalu membaca `ctx.session.context({sessionID})`. Dua jalur capture:
+  1. **Exchange terakhir** (`capture_mode: exchange`): `buildCaptureMessages` mengirim transkrip
+     user/assistant bergantian plus `AUTO_CAPTURE_INSTRUCTIONS` (instruksi ekstraksi engineering:
+     keputusan, akar masalah, perbaikan terverifikasi, angka/path konkret; abaikan basa-basi)
+     lewat `legacy.tool.add_memory.execute({ messages, metadata, infer: true })`; metadata berisi
+     `type: auto_capture`, `source: opencode`, `session_id`, `kind` hasil `classifyCaptureKind`,
+     `capture_mode: exchange`, dan `assistant_message_id` bila ada.
+  2. **Session digest** (`capture_mode: session_digest`): `buildSessionDigest` +
+     `SESSION_DIGEST_INSTRUCTIONS` merangkum sesi panjang; aktif saat transkrip minimal
+     `MIN_DIGEST_CHARS=1500` dan `MIN_DIGEST_TURNS=4`, di-throttle tiap +3 turn, diduplikasi hash
+     SHA-256; metadata `type: session_summary`, `kind: session_digest`; dapat dimatikan dengan
+     `MEM0_SESSION_DIGEST=0`. `legacy.js` menerima `messages[]` + `custom_instructions` dan
+     meneruskannya sebagai `prompt` upstream, tetap kompatibel dengan `text`.
+  Hash dedupe (`hashExchange`, Set 256 entri) mencegah capture ulang exchange yang sama. Gateway
+  memetakan `source: opencode` -> `agent_id: opencode`, `app_id` proyek/workspace -> `app_id`
+  kanonik (mis. `opensource`), `run_id` = label app, dan `metadata.session_id` dipertahankan.
+  Helper murni ada di `dist/capture.js` dan diuji unit (`node --test`). Uji live 2026-12-19 via Bun
+  + plugin asli terhadap gateway VPS menghasilkan memori teknis kaya (keputusan, akar masalah,
+  angka verifikasi), bukan sekadar `"User wants ..."`; seluruh fixture `ses_selftest*` (10 item)
+  dibersihkan lewat `cleanup_fixtures.py` sampai `fixtures_left 0` dan total kembali 93.
+  OpenCode perlu restart agar proses baru memuat `dist/index.js` versi ini.
 - Status provenance VPS per 2026-12-18 ~11:40Z: 86 memori dengan `agent_id` `cloud-import` 61,
   `sync` 20, `antigravity` 4, `vps-import` 1; `created_at` terbaru 10:13:10Z dan 0 memori baru
   setelah 10:30Z. Belum ada auto-capture live pasca-migrasi dari harness mana pun; state berasal dari
@@ -495,3 +579,38 @@ Catatan operasional plugin:
 - `scripts/mem0-vps/mem0-backup-watchdog.py`, `mem0-backup-watchdog.service`, `mem0-backup-watchdog.timer`: watchdog kesegaran backup lokal/offsite dan restore drill.
 - `scripts/mem0-vps/bridge.py`: fallback exec dashboard (tetap dipertahankan).
 - `src/mem0_vps.ts`, `src/api-handlers/mem0.ts`, `src/components/dashboard/Mem0MemoriesPanel.tsx`: klien dan halaman Memori Mem0 di dashboard web.
+
+## Public Repo, MSI, dan Mem0 Monitor Desktop (2026-12-19)
+
+Repo publik: `https://github.com/Raflyf/mem0` (branch `main`, tag rilis `v0.1.0`), berisi base
+self-hosted resmi Mem0 v2.2.1 + patch dashboard/API + gateway + `deploy/` + desktop monitor Rust +
+skrip setup VPS + workflow GitHub Actions. Salinan kerja lokal ada di `D:\opensource\mem0-public`.
+Konten: `README.md` (instalasi clone/VPS/desktop/MSI/konfigurasi/troubleshooting), `LICENSE` MIT,
+`patches/mem0-selfhosted-custom.patch` (diff dashboard/API terhadap upstream `94c3fe9`),
+`gateway/` (`server.py`, `llm_proxy.py`, `.env.example`), `deploy/` (Compose, Dockerfile,
+`mem0-server.service`, `official.env.example`), `packaging/wix` + `assets` (ikon), `scripts/`
+(`setup-vps.sh`, `build-msi.ps1`), `.github/workflows/release.yml`.
+
+Desktop monitor (`mem0-monitor`, Rust 1.100 + eframe/egui 0.38, x64 Windows):
+- Config `%APPDATA%\Mem0Monitor\config.json` (gateway URL + API key; opsional InstaBox API key +
+  machine ID; `refresh_secs`, `auto_refresh`). Env seed `MEM0_MONITOR_URL`/`MEM0_MONITOR_API_KEY`.
+- UI instrumen kustom: rail navigasi ikon prosedural, header live clock + status pulsa + ring
+  refresh + switch auto-refresh, kartu statistik dengan sparkline, grafik aktivitas tulis 14 hari
+  (hover per hari), ledger memori dengan filter user/agent/app + sort + pencarian `/`, trace request
+  dengan filter method/status + bar latency skala log + persentil, entity index dengan distribusi
+  tipe, inspector samping untuk memori/request/entity (metadata JSON, copy ID/path/text), dan
+  Settings dengan validasi + simpan. Shortcut `1`–`5`, `/`, `R`, `Esc`. Ukuran default
+  `1120x600` logical (muat layar 1366x768 / 125% scaling); seluruh tab dan drawer diuji live pada
+  2026-12-19 via PrintWindow + input keyboard/mouse.
+- Verifikasi: `cargo test --release` 4/4 lulus; `mem0-monitor.exe --selftest` mengembalikan
+  `conn: Online`, `health_version: 2.2.1`, `total: 93`, `memories_loaded: 93`,
+  `requests_loaded: 200`, `entities_loaded: 17`, `vps_state: running`, `errors: []`, exit 0.
+- Build: `cargo build --release --locked --manifest-path desktop/Cargo.toml`; MSI lokal via
+  `pwsh scripts/build-msi.ps1` (butuh WiX 5.0.2). CI `.github/workflows/release.yml` dipicu tag
+  `v*` atau `workflow_dispatch` (`release=true`), membangun `Mem0Setup.msi` +
+  `Mem0Monitor-portable-0.1.0-win64.zip` lalu mempublikasikan GitHub Release.
+  Release: `https://github.com/Raflyf/mem0/releases/tag/v0.1.0`.
+
+Catatan alamat dashboard: `mem0vps.instabox.tech` tidak dapat dibuat lewat InstaBox saja karena URL
+port publik diturunkan dari machine ID (`m_agrark327krfkeeiysvmqvw4i4`); untuk nama kustom perlu
+reverse proxy/domain sendiri di depan port gateway/dashboard.
