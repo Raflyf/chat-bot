@@ -146,6 +146,91 @@ def _alias_agent(value: Any) -> Any:
     return AGENT_ID_ALIASES.get(raw, raw)
 
 
+_KIND_RULES = (
+    (
+        "error_resolution",
+        re.compile(
+            r"\b(?:error|exception|traceback|panic|failed|failure|bug|root\s+cause|fix(?:ed)?|perbaikan|gagal|regression)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "decision",
+        re.compile(
+            r"\b(?:decision|decided|architecture|chose|chosen|keputusan|dipilih|trade-?off|constraint)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "implementation",
+        re.compile(
+            r"\b(?:implemented|added|created|updated|configured|deployed|refactored|migrated|built)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "verification",
+        re.compile(
+            r"\b(?:verified|tested|passed|validated|confirmed|checked)\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+
+def _infer_kind(messages: Any, metadata: Dict[str, Any]) -> str:
+    """Klasifikasi deterministik saat plugin tidak mengirim metadata.kind.
+
+    Aturan dan urutannya sama dengan adapter OpenCode (`classifyCaptureKind`):
+    error_resolution -> decision -> implementation -> verification ->
+    project_learning. Capture khusus memakai kind eksplisit dari mode-nya.
+    """
+    mode = str(metadata.get("capture_mode") or "").strip().lower()
+    if mode == "session_digest":
+        return "session_summary"
+    if mode == "self_learning":
+        return "error_resolution"
+
+    parts: List[str] = []
+    if isinstance(messages, str):
+        parts.append(messages)
+    elif isinstance(messages, list):
+        for msg in messages:
+            if isinstance(msg, dict) and isinstance(msg.get("content"), str):
+                parts.append(msg["content"])
+    elif isinstance(messages, dict) and isinstance(messages.get("content"), str):
+        parts.append(messages["content"])
+    text = "\n".join(parts)
+    for kind, pattern in _KIND_RULES:
+        if pattern.search(text):
+            return kind
+    return "project_learning"
+
+
+def _ensure_metadata_kind(messages: Any, metadata: Dict[str, Any]) -> bool:
+    if str(metadata.get("kind") or "").strip():
+        return False
+    metadata["kind"] = _infer_kind(messages, metadata)
+    return True
+
+
+def _message_body_kind(body: Dict[str, Any]) -> bool:
+    """Lengkapi metadata.kind pada payload add resmi (`POST /memories`)."""
+    messages = body.get("messages")
+    if messages is None and isinstance(body.get("text"), str):
+        messages = body["text"]
+    if not messages:
+        return False
+    metadata = body.get("metadata") if isinstance(body.get("metadata"), dict) else None
+    probe = dict(metadata or {})
+    if str(probe.get("kind") or "").strip():
+        return False
+    if metadata is None:
+        metadata = {}
+        body["metadata"] = metadata
+    return _ensure_metadata_kind(messages, metadata)
+
+
 def _harness_from_request(request: Request, metadata: Dict[str, Any], body: Dict[str, Any]) -> str:
     for candidate in (metadata.get("source"), body.get("source")):
         if isinstance(candidate, str) and candidate.strip():
@@ -1030,6 +1115,7 @@ def add_memories(body: Dict[str, Any], request: Request):
         value = body.get(key)
         if isinstance(value, str) and value.strip():
             metadata.setdefault(key, value.strip())
+    _ensure_metadata_kind(clean_messages, metadata)
 
     # Normalisasi scope: user -> nama orang, app -> nama proyek, agent -> harness,
     # run -> label pekerjaan. ID sesi asli tetap disimpan di metadata.session_id.
@@ -1407,6 +1493,13 @@ async def official_passthrough(full_path: str, request: Request):
             continue
         headers[key] = value
     body = await request.body()
+    if request.method == "POST" and full_path.strip("/") == "memories" and body:
+        try:
+            parsed_body = json.loads(body)
+        except Exception:
+            parsed_body = None
+        if isinstance(parsed_body, dict) and _message_body_kind(parsed_body):
+            body = json.dumps(parsed_body, ensure_ascii=False).encode("utf-8")
 
     def _call() -> httpx.Response:
         return _client.request(

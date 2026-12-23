@@ -12,7 +12,8 @@ tag `v2.2.1` (commit `94c3fe9`), bukan implementasi custom.
 | Postgres + pgvector | `mem0-official-postgres-1` (`pgvector/pgvector:pg17`) | `127.0.0.1:8432 -> 5432` | Database `mem0_app` (auth/API key/settings/log) dan `postgres` (vektor memori) |
 | Official Dashboard | `mem0-official-dashboard-1` (`mem0-official-dashboard:2.2.1`) | `0.0.0.0:3000 -> 3000` | Next.js resmi `server/dashboard` |
 | Gateway kompatibilitas | `mem0-server.service` (`/data/mem0/server.py`) | `0.0.0.0:8000` | FastAPI + Uvicorn, meneruskan route resmi dan menyediakan route Platform `/v1` `/v2` `/v3` |
-| LLM/Embedding Fallback Proxy | `mem0-official-llm_proxy-1` (`mem0-official-api:2.2.1`, script `/data/mem0/llm_proxy.py`) | Internal Docker `llm_proxy:8010` (tidak dipublikasikan) | OpenAI-compatible proxy: rotasi 8 API key + fallback model aktif + fallback key embedding |
+| LLM/Embedding Fallback Proxy | `mem0-official-llm_proxy-1` (`mem0-official-api:2.2.1`, script `/data/mem0/llm_proxy.py`) | Internal Docker `llm_proxy:8010` (tidak dipublikasikan) | OpenAI-compatible proxy: rotasi 8 API key Gemini + fallback 4 model chat; meneruskan `/v1/embeddings` ke `embed_local` dengan MRL `768d` + L2-normalize |
+| Local CPU Embedder | `mem0-official-embed_local-1` (`mem0-official-api:2.2.1`, binary `/data/mem0/embed/bin/llama-server` b13563 + `/data/mem0/embed/models/Qwen3-Embedding-0.6B-Q8_0.gguf`) | Internal Docker `embed_local:8011` (tidak dipublikasikan) | Embedder lokal CPU AVX-512 (`--embeddings --pooling last --embd-normalize 2 -c 4096`), 0 kuota API Gemini (~`764 MiB` RAM) |
 | History SQLite | `/data/mem0/official/history/history.db` | - | Dipakai official API untuk history perubahan memori |
 
 Direktori utama di VPS:
@@ -26,8 +27,8 @@ Direktori utama di VPS:
 
 - Dashboard resmi: `https://3000-agrark327krfkeeiysvmqvw4i4.instabox.tech` (akses port **private**; tanpa token HTTP 401).
   Link ber-token (`?_token=...`, sekali buka untuk set cookie `__Host-instabox_port_auth`) tersimpan di
-  `/data/mem0/official/admin-credentials.txt` baris `dashboard_private_url=`, di `.env` laptop
-  (`MEM0_DASHBOARD_PRIVATE_URL`), dan shortcut `Mem0 Dashboard.url` di Desktop laptop. Jangan cetak/commit link tersebut.
+  `/data/mem0/official/admin-credentials.txt` baris `dashboard_private_url=`, di `.env` proyek
+  `D:\opensource\mem0-public\.env` (`MEM0_DASHBOARD_PRIVATE_URL`), dan shortcut `Mem0 Dashboard.url` di Desktop laptop. Jangan cetak/commit link tersebut.
 - Gateway API: `https://8000-agrark327krfkeeiysvmqvw4i4.instabox.tech` (tetap `public` untuk plugin/agent, wajib token `Authorization: Token ...`).
 - Akun admin dashboard: `raflyyyf02@gmail.com` (password tersimpan di VPS `/data/mem0/official/admin-credentials.txt`, mode `0600`; jangan pernah commit atau mencetak isinya).
 - API key gateway/admin: `MEM0_SERVER_API_KEY` di `/data/mem0/mem0.env` dan `ADMIN_API_KEY` di `/data/mem0/official/.env` (nilai sama, jangan dicetak ke log/chat).
@@ -42,7 +43,7 @@ tanpa cookie `/login` -> `401`. Rotasi token bila perlu (link lama mati):
 curl -s -X POST "$INSTABOX_API_BASE/v1/machines/$MEM0_INSTABOX_MACHINE_ID/ports" \
   -H "X-API-Key: $MEM0_INSTABOX_API_KEY" -H "Content-Type: application/json" \
   -d '{"port":3000,"access":"private","rotateToken":true}'
-# simpan field tokenUrl dari respons ke admin-credentials.txt, .env laptop, dan shortcut Desktop
+# simpan field tokenUrl dari respons ke admin-credentials.txt, D:\opensource\mem0-public\.env, dan shortcut Desktop
 ```
 
 ## Konfigurasi Model (Gemini AI Studio + Proxy Fallback)
@@ -50,12 +51,13 @@ curl -s -X POST "$INSTABOX_API_BASE/v1/machines/$MEM0_INSTABOX_MACHINE_ID/ports"
 Tersimpan permanen di Postgres official (`mem0_app.settings`, key `config_overrides`) dan
 bertahan setelah container `mem0` di-recreate/restart:
 
-- LLM: provider `openai` melalui proxy internal (`openai_base_url: http://llm_proxy:8010/v1`), model `gemini-3.5-flash-lite`.
-- Embedder: provider `openai` melalui proxy internal (`openai_base_url: http://llm_proxy:8010/v1`), model `gemini-embedding-001`, `embedding_dims: 768`.
-- Pool 8 API key Gemini dan daftar model fallback ada di `/data/mem0/mem0.env` (`MEM0_LLM_KEYS`, `MEM0_LLM_MODELS`); API key default official (`GOOGLE_API_KEY`) ada di `/data/mem0/official/.env`. Tidak ada secret di repo.
+- LLM: provider `openai` melalui proxy internal (`openai_base_url: http://llm_proxy:8010/v1`), model `gemini-3.5-flash-lite` (rotasi 8 API key Gemini + fallback 4 model).
+- Embedder (Hybrid Lokal sejak 2026-12-21): provider `openai` melalui proxy internal (`openai_base_url: http://llm_proxy:8010/v1`), model **`Qwen3-Embedding-0.6B`**, `embedding_dims: 768` — `llm_proxy` memanggil `http://embed_local:8011/v1/embeddings` (`llama-server` b13563 AVX-512 `--embeddings --pooling last -c 4096`), memotong MRL `1024d -> 768d`, lalu L2-normalize ulang (sub-batch maks 4 item / <= `MEM0_LOCAL_EMBED_MAX_CHARS`, input panjang dipotong head+tail 65/35, antrean prioritas single-worker: input <= `MEM0_LOCAL_EMBED_LONG_THRESHOLD` didahulukan). **0 kuota API key Gemini untuk seluruh `search` & embedding; tidak pernah dicampur vektor dengan `gemini-embedding-001`.**
+- Pool 8 API key Gemini dan daftar model fallback ada di `/data/mem0/mem0.env` (`MEM0_LLM_KEYS`, `MEM0_LLM_MODELS`, `MEM0_LOCAL_EMBED_URL=http://embed_local:8011`, `MEM0_LOCAL_EMBED_MODEL=Qwen3-Embedding-0.6B`, `MEM0_LOCAL_EMBED_DIMS=768`, `MEM0_LOCAL_EMBED_MAX_CHARS=2000`, `MEM0_LOCAL_EMBED_LONG_THRESHOLD=480`); API key default official (`GOOGLE_API_KEY`) ada di `/data/mem0/official/.env`. Tidak ada secret di repo.
 
-Halaman `Configuration` pada dashboard menampilkan provider `openai` dengan model Gemini
-karena proxy berbicara protokol OpenAI-compatible; detail fallback ada di bagian berikutnya.
+Halaman `Configuration` pada dashboard menampilkan provider `openai` karena proxy berbicara
+protokol OpenAI-compatible; LLM memakai Gemini `gemini-3.5-flash-lite` dan embedder memakai
+model lokal `Qwen3-Embedding-0.6B`; detail fallback ada di bagian berikutnya.
 Halaman `Categories`, `Webhooks`, `Analytics`, dan `Export` pada dashboard self-hosted sudah
 di-unlock dari gate `PRO` upstream (commit VPS `0230c9a` di `/data/mem0/official/repo`) dan
 berjalan penuh di atas backend self-hosted resmi (gateway meneruskan route baru lewat
@@ -207,8 +209,9 @@ Selain arsip lokal, `mem0-backup.sh` mengunggah salinan terenkripsi ke Supabase 
 `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET=backups`, `SUPABASE_PREFIX=mem0/`,
 `MEM0_BACKUP_PASSPHRASE`, `MEM0_OFFSITE_RETENTION_DAYS=30` (mode `0600`, `root:root`; contoh di
 `scripts/mem0-vps/offsite.env.example`). Nilai secret yang sama (`SUPABASE_URL`,
-`SUPABASE_SERVICE_KEY`, `MEM0_BACKUP_PASSPHRASE`) juga disimpan di `.env` laptop (gitignored)
-untuk restore. `offsite.env` sengaja tidak dimasukkan ke arsip backup.
+`SUPABASE_SERVICE_KEY`, `MEM0_BACKUP_PASSPHRASE`) disimpan di `.env` proyek
+`D:\opensource\mem0-public\.env` (gitignored; `MEM0_BACKUP_PASSPHRASE` dipindah dari `.env`
+chat-bot pada 2026-12-23) untuk restore. `offsite.env` sengaja tidak dimasukkan ke arsip backup.
 
 Alur tiap `mem0-backup.service`:
 
@@ -268,7 +271,7 @@ Bukti verifikasi offsite 2026-12-18:
   `762328cc3714ce341926ac9af3db6751c4f6da3fade0fe7f4f9f282641cfd3ea`) + sidecar `.sha256`;
   listing Supabase dari VPS dan laptop HTTP 200, ukuran cocok.
 - Download dari Supabase di laptop HTTP 200, SHA256 cocok dengan sidecar; dekripsi dengan OpenSSL
-  3.5.6 + passphrase dari `.env` laptop berhasil; SHA256 arsip hasil dekripsi sama dengan arsip
+  3.5.6 + passphrase dari `D:\opensource\mem0-public\.env` berhasil; SHA256 arsip hasil dekripsi sama dengan arsip
   lokal `426416...`; isi 11 file (kedua dump, `history.db` 208896 bytes, config, tanpa `offsite.env`).
 - Restore penuh dari objek Supabase yang diunduh di VPS ke container sementara
   `pgvector/pgvector:pg17`: SHA cocok, dekripsi rc 0, `pg_restore` kedua dump rc 0; `memories`
@@ -294,10 +297,15 @@ Alur: `plugin/API -> gateway :8000 -> official Mem0 :8888 -> llm_proxy:8010 -> G
 Konfigurasi `settings.config_overrides` official (bertahan setelah container restart):
 
 - LLM: provider `openai`, `model: gemini-3.5-flash-lite`, `api_key: mem0-local-proxy`, `openai_base_url: http://llm_proxy:8010/v1`
-- Embedder: provider `openai`, `model: gemini-embedding-001`, `embedding_dims: 768`, `api_key: mem0-local-proxy`, `openai_base_url: http://llm_proxy:8010/v1`
+- Embedder: provider `openai`, `model: Qwen3-Embedding-0.6B`, `embedding_dims: 768`, `api_key: mem0-local-proxy`, `openai_base_url: http://llm_proxy:8010/v1`
 
 Label provider `openai` di dashboard adalah karena proxy berbicara protokol OpenAI-compatible;
-model aktual tetap Gemini. Jangan mengubah bagian LLM/Embedder lewat halaman `Configuration`
+model aktual adalah Gemini `gemini-3.5-flash-lite` untuk LLM (chat) dan `Qwen3-Embedding-0.6B`
+untuk embedder lokal (bukan Gemini). Label `embedder.config.model` di `settings.config_overrides`
+dikoreksi dari `gemini-embedding-001` ke `Qwen3-Embedding-0.6B` pada 2026-12-23 via
+`POST http://127.0.0.1:8888/configure` (`X-API-Key` admin; backup `mem0_app`:
+`/data/backups/mem0/mem0_app.pre-config-20261223-095103.dump`); `/v1/stats/` kini melaporkan
+`embedder: Qwen3-Embedding-0.6B`. Jangan mengubah bagian LLM/Embedder lewat halaman `Configuration`
 dashboard tanpa mengembalikannya ke `openai_base_url=http://llm_proxy:8010/v1` (atau gunakan
 prosedur di bawah).
 
@@ -306,7 +314,7 @@ Sumber key dan model di `/data/mem0/mem0.env`:
 - `MEM0_LLM_KEYS`: 8 API key Gemini aktif (rotasi round-robin per request, cooldown per key/model).
 - `MEM0_LLM_MODEL=gemini-3.5-flash-lite`
 - `MEM0_LLM_MODELS=gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.1-flash-lite,gemini-2.5-flash` (urutan fallback yang diuji aktif 2026-12-18).
-- Embedding: `gemini-embedding-001` dimensi 768 lewat endpoint `/v1/embeddings` proxy dengan rotasi 8 key.
+- Embedding (diperbarui 2026-12-21): `MEM0_LOCAL_EMBED_URL=http://embed_local:8011` -> `Qwen3-Embedding-0.6B-Q8_0.gguf` (`llama-server` b13563 AVX-512 `--pooling last`), MRL `1024d -> 768d` + L2-normalize di `llm_proxy.py` (0 kuota API Gemini). Backup pre-migrasi: `/data/backups/mem0/mem0-full-20261221-082427.tar.gz`; seluruh `489` baris `public.memories` sudah di-re-embed seragam (`81,22s`, `REINDEX INDEX memories_hnsw_idx`). Sejak 2026-12-23 input panjang dipotong head+tail maks `2000` char dan embedding masuk antrean prioritas single-worker (lihat bagian Klasifikasi Kind, Latensi Embedding, dan Pemisahan `.env`). Jika suatu saat ingin rollback ke `gemini-embedding-001`, hapus `MEM0_LOCAL_EMBED_URL` dari `/data/mem0/mem0.env` lalu restore `postgres.dump` dari backup pre-migrasi.
 
 Perilaku fallback (`llm_proxy.py`):
 
@@ -334,7 +342,7 @@ Bukti verifikasi 2026-12-18:
 - Request chat dengan model high-demand `gemma-4-26b-a4b-it` -> 503 -> fallback `gemini-3.5-flash-lite` -> HTTP 200 (3,54 dtk).
 - Request chat dengan model kuota habis `gemini-4-carbon` -> 8 key mendapat 429 -> fallback `gemini-3.5-flash-lite` -> HTTP 200 (1,3 dtk).
 - Smoke end-to-end via gateway `/v3/memories/add/` (infer=true) -> event `SUCCEEDED`, 1 memori tersimpan, `/v3/memories/search/` menemukan memori tersebut, lalu dibersihkan (sisa 0). Log proxy menunjukkan rotasi key 4,5,6,7,0 saat embedding/chat.
-- Setelah `docker restart mem0-official-mem0-1`: `/configure` tetap `openai` + `http://llm_proxy:8010/v1`, `/v1/stats/` total 68, model `gemini-3.5-flash-lite`, embedder `gemini-embedding-001`, dims 768, dashboard publik `/api/health` 200, proxy `healthy` dengan restart policy `unless-stopped`.
+- Setelah `docker restart mem0-official-mem0-1`: `/configure` tetap `openai` + `http://llm_proxy:8010/v1`, `/v1/stats/` total 68, model `gemini-3.5-flash-lite`, embedder `gemini-embedding-001` (label historis saat itu; dikoreksi ke `Qwen3-Embedding-0.6B` pada 2026-12-23), dims 768, dashboard publik `/api/health` 200, proxy `healthy` dengan restart policy `unless-stopped`.
 
 File backup sebelum perubahan: `/data/backups/mem0/{docker-compose.yml,mem0.env}.bak-20261218-095325` dan
 `/data/backups/mem0/config-overrides.pre-llm-proxy.json` (mode 600, berisi secret).
@@ -352,6 +360,68 @@ sudo docker restart mem0-official-mem0-1
 ```
 
 Setelah rollback, verifikasi ulang `/configure`, `/v1/stats/`, dan dashboard.
+
+## Klasifikasi Kind, Latensi Embedding, dan Pemisahan `.env` (2026-12-23)
+
+### Klasifikasi `metadata.kind`
+
+Monitor desktop membaca kind dari `metadata.kind` lalu `metadata.type` dengan fallback `record`
+(`desktop/src/widgets.rs`). Pada 2026-12-23 seluruh 908 baris `postgres.public.memories` dicek:
+800 baris belum memiliki `kind` sehingga tampil generik (terutama Antigravity dan OpenCode).
+Perbaikan di gateway `server.py`:
+
+- `_KIND_RULES`: urutan deterministik sama dengan adapter OpenCode `classifyCaptureKind`:
+  `error_resolution` -> `decision` -> `implementation` -> `verification` -> default
+  `project_learning`; `capture_mode=self_learning` -> `error_resolution`, `session_digest` ->
+  `session_summary`.
+- `_ensure_metadata_kind` dipanggil pada `POST /v3/memories/add/` (dan alias `/v1/memories/`)
+  bila plugin tidak mengirim `metadata.kind`; `_message_body_kind` melengkapi payload resmi
+  `POST /memories` yang melewati `official_passthrough` tanpa menimpa `kind` eksplisit.
+- Backfill seluruh DB (backup `/data/backups/mem0/postgres-pre-kind-20261223-091441.dump`):
+  missing `kind` 800 -> 0, checksum data sebelum/sesudah sama
+  (`17b1716534d9d55d7bc13791dfd59138`). Distribusi final 908 baris: `project_learning` 403,
+  `error_resolution` 358, `implementation` 77, `verification` 33, `session_summary` 22,
+  `decision` 15; per agent: antigravity 657, opencode 128, sync 73, cloud-import 49,
+  vps-import 1. Query verifikasi memakai `payload->>'kind'` (metadata datar di kolom
+  `payload`, bukan `payload->'metadata'`).
+- Uji live gateway: fixture Antigravity dibuat lewat `POST /v3/memories/add/` otomatis
+  mendapat `metadata.kind=error_resolution`; fixture dihapus dan total `rafly` kembali 893.
+
+### Latensi Embedding dan Add
+
+Akar latensi `POST /memories`: official Mem0 2.2.1 meng-embed `parsed_messages` mentah yang
+panjang sebelum ekstraksi LLM, lalu memanggil chat Gemini (1-4 dtk, kadang 503), lalu meng-embed
+batch fakta; embedder lokal hanya 4 slot dengan antrean FIFO sehingga request pendek menunggu di
+belakang input panjang. Perubahan yang dideploy:
+
+- `llm_proxy.py`: `_PriorityEmbedQueue` single-worker daemon; input <=
+  `MEM0_LOCAL_EMBED_LONG_THRESHOLD` (default 480 char) diprioritaskan (prioritas 0) sebelum
+  input panjang (prioritas 1); `_trim_local_embed_text` memotong input > `MEM0_LOCAL_EMBED_MAX_CHARS`
+  (default 2000 char) secara head 65% + tail 35%; `/health` melaporkan `embed_max_chars`,
+  `embed_long_threshold`, `embed_queue_pending`. Antrean non-preemptive: job panjang yang sudah
+  berjalan tidak dihentikan.
+- Benchmark model lokal di VPS (CPU AVX-512, `llama-server`): Qwen3 Q8 (produksi) 100 tok
+  357 ms / 768 tok 2368 ms / 2302 tok 12441 ms; Qwen3 Q4_K_M 169 ms / 1480 ms / 6639 ms;
+  EmbeddingGemma 2 Q8 132 ms / 1201 ms / 6319 ms. Q4 dan Gemma ditolak karena cosine Q8-vs-Q4
+  mean 0.972 / NN top1 0.867 dan MTEB multilingual Gemma 61.36 vs Qwen3 64.3; produksi tetap
+  `Qwen3-Embedding-0.6B-Q8_0.gguf`. File kandidat sementara `/tmp/embed_candidates` dihapus.
+- Label `settings.config_overrides.embedder.config.model` dikoreksi dari `gemini-embedding-001`
+  ke `Qwen3-Embedding-0.6B`; `/v1/stats/` kini melaporkan embedder dan dims 768 dengan benar.
+- Uji end-to-end pasca-deploy (2026-12-23, token gateway):
+  `POST /v3/memories/add/` HTTP 10 ms, event `SUCCEEDED` 4,04 dtk (2 memori, `kind`
+  terisi); `POST /memories` langsung 2,89 dtk; `POST /v1/memories/search/` 154-282 ms;
+  `POST /search` kompat 234 ms. Semua fixture dihapus, total `rafly` kembali 893 (DB 908).
+
+### Pemisahan `.env`
+
+Secret operasional khusus Mem0 VPS (termasuk `MEM0_BACKUP_PASSPHRASE` dan
+`MEM0_DASHBOARD_PRIVATE_URL`) dipindahkan ke `D:\opensource\mem0-public\.env` (gitignored;
+contoh di `.env.example`). `.env` chat-bot tetap menyimpan key yang masih dipakai runtime
+dashboard/monitor (`MEM0_VPS_URL`, `MEM0_SERVER_API_KEY`, `MEM0_INSTABOX_API_KEY`,
+`MEM0_INSTABOX_MACHINE_ID`, `INSTABOX_API_KEY`, `INSTABOX_MACHINE_ID`, Supabase). Runner
+`vps_exec.py` membaca kedua file env. Source canonical `server.py` dan `llm_proxy.py`
+disinkronkan antara `D:\opensource\mem0-public\gateway\` dan
+`D:\code\project\chat-bot-rebuild\scripts\mem0-vps\`.
 
 ## Alert Telegram dan Restore Drill Otomatis
 
@@ -590,8 +660,8 @@ Catatan operasional plugin:
 
 ## File Repo Terkait
 
-- `scripts/mem0-vps/server.py`: gateway FastAPI.
-- `scripts/mem0-vps/llm_proxy.py`: proxy internal OpenAI-compatible untuk fallback LLM/embedding (rotasi key + fallback model).
+- `scripts/mem0-vps/server.py`: gateway FastAPI (normalisasi scope, `/search` dual-auth, async add, inferensi `metadata.kind` saat plugin tidak mengirimnya).
+- `scripts/mem0-vps/llm_proxy.py`: proxy internal OpenAI-compatible: embedding 100% lokal `Qwen3-Embedding-0.6B` Q8_0 (MRL `768d` + L2, trim head+tail 2000 char, antrean prioritas single-worker) + chat fallback rotasi 8 key Gemini/4 model.
 - `scripts/mem0-vps/backup.sh`, `offsite.env.example`, `mem0-backup.service`, `mem0-backup.timer`, `mem0-prune-logs.service`, `mem0-prune-logs.timer`: unit backup/prune VPS dan contoh konfigurasi backup offsite Supabase.
 - `scripts/mem0-vps/mem0-alert.py`, `mem0-alert@.service`, `alert.env.example`: alert Telegram untuk unit gagal.
 - `scripts/mem0-vps/mem0-restore-drill.py`, `mem0-restore-drill.service`, `mem0-restore-drill.timer`: restore drill mingguan dari backup offsite Supabase.
