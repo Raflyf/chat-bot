@@ -703,3 +703,142 @@ Desktop monitor (`mem0-monitor`, Rust 1.100 + eframe/egui 0.38, x64 Windows):
 Catatan alamat dashboard: `mem0vps.instabox.tech` tidak dapat dibuat lewat InstaBox saja karena URL
 port publik diturunkan dari machine ID (`m_agrark327krfkeeiysvmqvw4i4`); untuk nama kustom perlu
 reverse proxy/domain sendiri di depan port gateway/dashboard.
+
+
+## Intelligence Layer Gateway, Desktop v0.1.3, dan Upgrade Plugin (2026-12-23)
+
+### Gateway: paket ekstensi `mem0_ext` + read-model Postgres
+
+- Kode gateway publik sekarang dipecah: `gateway/server.py` + paket `gateway/mem0_ext/`
+  (`config.py`, `storage.py`, `chunker.py`, `documents.py`, `intelligence.py`, `security.py`).
+  Mirror di `scripts/mem0-vps/server.py`, `scripts/mem0-vps/mem0_ext/`, `requirements.txt`, dan
+  `gateway.env.example` sudah disinkronkan.
+- Read-model langsung ke Postgres (`public.memories`) tanpa batas 1000 baris, cache TTL
+  `MEM0_READ_CACHE_TTL` (default 20 detik) + invalidasi pada mutasi; fallback ke upstream API
+  (`upstream-capped`) bila DB gagal. Storage ekstensi memakai schema `mem0_ext` di Postgres
+  (role terbatas `mem0_gateway`: LOGIN, SELECT `public.memories`, pemilik schema `mem0_ext`) atau
+  SQLite `MEM0_EXT_DB_PATH` bila DSN tidak diisi.
+- Fitur baru gateway: route `/v1/profile/` (deterministik static/dynamic + buckets, tanpa LLM),
+  `/v1/context/` org/scope yang digabung ke prompt add, `/v1/documents/` + `/v1/documents/search/`
+  (chunking deterministik, embedder lokal 1024 dim, hybrid lexical+pgvector), relations
+  (`updates`/`duplicate`/`extends`/`derives`/`linked`) + `/v1/review/` (approve/decline),
+  semantic forget dua langkah (`/v1/forget/preview/` dry-run lalu `/v1/forget/execute/` dengan
+  `confirm: true`), `/v1/graph/`, `/v1/audit/`, scoped API key `m0k_...` (SHA-256 hash, scope
+  `read/write/delete/admin`, opsional `user_id`/`app_id`, master key tetap penuh), dan dreaming
+  worker opt-in (`MEM0_DREAMING_ENABLED=false` default; hanya membuat saran review, tidak
+  menghapus/menggabungkan memori).
+- Search enrichment tanpa panggilan LLM tambahan: filter superseded/declined, dedupe shingle,
+  diversity per kind, recency boost, `max_chars`, `max_total_chars`, `compact`, `include.related`,
+  dan `search_mode` (`memories`/`chunks`/`hybrid`). Bila upstream search gagal gateway membalas
+  `503` + `Retry-After: 5` (bukan hasil kosong menyesatkan).
+- Variabel env baru (nama saja; nilai rahasia ada di `/data/mem0/mem0.env` mode 600):
+  `MEM0_DB_DSN`, `MEM0_EXT_DB_PATH`, `MEM0_EMBED_URL`, `MEM0_EMBED_DIMS=1024`,
+  `MEM0_EMBED_MODEL`, `MEM0_EMBED_API_KEY` (opsional), `MEM0_READ_CACHE_TTL`,
+  `MEM0_DEFAULT_USER_ID`, `MEM0_DEFAULT_APP_ID`, `MEM0_DREAMING_ENABLED`,
+  `MEM0_RELATION_MAX_ITEMS=5000`, `MEM0_PROFILE_CACHE_TTL`.
+- Deploy VPS 2026-12-23: backup pra-perubahan di
+  `/data/backups/mem0/pre-ext-20261223-124733/` (`server.py`, `mem0.env`, `docker-compose.yml`,
+  `postgres.dump`); `psycopg 3.3.10` masuk `/data/mem0/venv`; `embed_local` dipublish ke
+  `127.0.0.1:8011`; `mem0_ext/` disalin ke `/data/mem0/mem0_ext`; `mem0-server.service` restart
+  dan live.
+- Verifikasi live: `/health` `status=ok`, `storage.extension_backend=postgres`,
+  `read_model.enabled=true`; dokumen/embedder melaporkan dimensi 1024; daftar memori total 933;
+  `/v1/memories/search/` 200 (~146 ms); `/v1/profile/` static 4/dynamic 4 + buckets; context
+  PUT/GET/DELETE; dokumen create (2 chunk, `ready`) -> search -> hybrid -> delete; forget preview
+  dry-run; scoped key read-only list 200 (680 baris sesuai scope), write 403, revoke 401; audit log
+  mencatat aksi; route legacy `/v1/ping/`, `/v1/requests/`, `/v1/history/`, `/v1/entities/`,
+  `/v1/stats/` tetap 200. Fixture uji (dokumen, key, context) sudah dibersihkan; satu forget preview
+  test tidak dieksekusi.
+- Unit test: `python -m unittest discover -s tests -t .` di `gateway/` -> 46 test OK
+  (chunker, profile, relations, security, gateway API).
+
+### Desktop Monitor v0.1.3
+
+- Perbaikan UI P0/P1: pemilihan warna teks di atas aksen kini lewat rasio kontras WCAG (bukan
+  threshold luminance lama), ambient layer pindah ke `Order::Background`, ghost button memakai
+  placeholder color, `fit_chars`/`truncate` menyertakan `...` dalam budget, masthead/section
+  header/kv row dibatasi budget, bar Ingest Mix tidak lagi menimpa teks; layout kolom tetap.
+- Tab baru `Intel` (`5`): kartu Profile, Context, Review Queue (approve/decline), Relations, dan
+  Documents; data diambil read-only dari `/v1/profile/`, `/v1/context/`, `/v1/documents/`,
+  `/v1/relations/`, `/v1/review/`. Shortcut tab kini `1`–`6` (Settings `6`).
+- Verifikasi: `cargo test --quiet` -> 11 test OK; `cargo build --release --quiet` sukses
+  (warning deprecated egui saja). Versi `0.1.3` (Cargo.toml/Cargo.lock/README); rilis MSI melalui
+  GitHub Actions `.github/workflows/release.yml` saat tag `v0.1.3` dipush.
+- Perbaikan 6 tema + kontras teks diuji lewat unit test baru (`accent_text_keeps_contrast`,
+  `truncate_respects_budget`).
+
+### Upgrade plugin/harness (OpenCode, Codex, Antigravity, DSH)
+
+- Redaksi `<private>...</private>` (termasuk tag berspasi, multiline, self-closing, dan blok tak
+  tertutup) diterapkan di choke point capture/recall:
+  - OpenCode V2 adapter: modul baru `dist/privacy.js`; `capture.js`, `index.js`, dan metadata
+    auto-capture `legacy.js` memakai redaksi + metadata identitas repo. Tool input/output,
+    prompt, transform messages, compaction, dan recall disaring; blok memori dideduplikasi
+    (per baris bullet, lintas prompt) dan dibatasi 6000 char.
+  - Python core bersama (Codex & Antigravity): `redact()` sekarang menghapus blok `<private>`
+    sebelum pola secret; `format_context()`/`bounded()` otomatis memakai redaksi yang sama.
+  - DSH `@mem0/deepseek-plugin`: `SECRET_PATTERNS` ditambah redaksi `<private>`; output memori
+    ikut disaring.
+- Injeksi profile: plugin Python (hook `UserPromptSubmit`), OpenCode (context hook), dan DSH
+  (system-prompt assemble) mengambil `GET /v1/profile/?user_id=...` secara fail-open (timeout
+  pendek) dan menambahkan blok `## Mem0 Profile` (maks 6 item) — di Antigravity sekali per sesi,
+  di Codex saat prompt pertama, di OpenCode/DSH dilengkapi lazy setelah recall.
+- Identitas repo: write plugin Python (flush + `save_memory_direct`), OpenCode (add tool,
+  auto-capture, legacy fallback), dan DSH kini mengirim metadata `repo_id`, `project_id`,
+  `repo_root`, `remote_hash` (DSH juga `app_id`). Filter shared lane Python memakai
+  `metadata.project_id` ber-anchor `user_id` (plus lane lama `agent_id=project_id` untuk
+  kompatibilitas), selaras dengan rewrite gateway yang memetakan `agent_id` hash lama ke nama
+  harness. `unseen` dipindah sebelum slicing `result_limit` (overfetch 2x, maks 20) di kedua core
+  Python, sehingga memori yang sudah tampil tidak menghabiskan kuota hasil.
+- Opsi opt-in `MEM0_CODE_SKIP_SUBAGENTS=1` dan `MEM0_CODE_SKIP_HEADLESS=1` di `hook_runner.py`
+  melewati hook subagent/headless (payload ber-`agent_id`/`subagent`/`headless`/sumber
+  `exec|cron|automation`).
+- Antigravity: `hooks.json` mem-pin `--plugin-data-dir "C:\Users\RaflyF\.gemini\antigravity\plugin_data\mem0"`
+  untuk ketiga hook; `adapter.py` menerima argumen tambahan tersebut dan meng-set env data dir
+  sebelum hook_runner berjalan (data live dan MCP kini satu direktori).
+- Verifikasi plugin: kompilasi Python 5 file OK; `node --check` 5 file JS OK; unit test helper
+  OpenCode (redaksi, dedupe/cap, profile, identitas repo) OK; test Python kedua core (redaksi,
+  metadata repo, filter shared lane, profile mock, skip flags) OK. Restart OpenCode/Antigravity
+  agar proses memuat kode baru.
+
+## ext v1.2.0, Benchmark Akurasi, Scoped Keys, dan Restore Drill (2026-12-24)
+
+### Gateway `ext v1.2.0` (`fe6a917`)
+
+Deploy produksi dari `/data/mem0/{server.py,llm_proxy.py,mem0_ext/config.py,mem0_ext/intelligence.py}` (backup pra-deploy: `/data/backups/mem0/pre-v12-20261224-001057`). Perubahan utama (0 LLM call tambahan, 0 data dihapus):
+
+- `strict_workspace_scope` (`MEM0_EXPAND_WORKSPACE_APP=false` default): menghentikan `_expand_workspace_app()` menghapus filter `app_id="rafly-workspace"`, sehingga memori proyek lain tidak lagi bocor.
+- `kind_normalization` (`MEM0_NORMALIZE_MEMORY_KIND=true` default): mereklasifikasi `error_resolution` tanpa sinyal error/bug/fix/HTTP (`400..504`, `E####`) secara konservatif tanpa memutasi `public.memories` (`metadata.raw_kind` disimpan).
+- `version_freshness` (`MEM0_VERSION_FRESHNESS=true` default): mendemote memori rilis lama pada track `(subject, major)` yang sama (termasuk alias `"Desktop version v0.1.7"` ketika terkait Mem0/MCP), kecuali query meminta versi spesifik, `as_of`, atau kata riwayat.
+- Hybrid RRF (`lexical_hybrid_fuse`): word-boundary regex untuk token pendek polos (`<=4` karakter) dan pengalian `_rrf_score` pada `recency_boost` + `version_freshness`.
+- `llm_proxy.py`: batas runtime terverifikasi `CHAT_ATTEMPT_TIMEOUT=18.0`, `CHAT_TOTAL_DEADLINE=45.0`, `MODEL_COOLDOWN_SECONDS=90.0` (tanpa env override).
+
+### Hasil `gateway/tests/bench_accuracy.py` (Live Before vs After)
+
+| Metrik | Sebelum (`ext v1.1.0`) | Sesudah (`ext v1.2.0`) |
+| :--- | :--- | :--- |
+| `corpus_total` (saat uji) | `997` | `1000` (live terbaru `1020`, `API_TOTAL > 1000` tanpa cap) |
+| `error_resolution_misclassified` | `89 / 422` (`21.09%`) | `0 / 335` (`0.00%`) |
+| `workspace_leaked` (`Noise@5`) | `14 / 45` (`31.11%`) | `0 / 45` (`0.00%`) |
+| `Recall@5` | `0.8667` (`13/15`) | `0.9333` (`14/15`; 1 miss `'scoped key'` = `0` baris di korpus) |
+| `MRR@5` | `0.8000` | `0.9000` |
+| `top_release_versions` | `0.1.5, 0.1.5, 0.1.3, 0.1.5, 0.1.1` | `0.1.6, 0.1.5, 0.1.5` (`stale_demoted_explain: 6`) |
+| `search_p50_ms` / `search_p95_ms` (HTTPS publik) | `1147.7` / `3886.3` | `1006.6` / `1647.4` (latensi sisi server `60-136 ms`) |
+| `post_memories` `p50` / `p95` / `max` | `4361.6` / `27967.2` / `64579.0` (`n=27`) | `3667.3` / `9225.0` / `9225.0` (`n=9`) |
+
+### Migrasi Scoped Keys `m0k_...` (2026-12-24)
+
+Harness aktif lokal telah dipindahkan dari master key ke scoped key `["read", "write"]` yang terkunci ke `user_id="rafly"`, `app_id=null` (tanpa izin `delete` atau `admin`):
+
+- `laptop-ag-opencode-cli` (`key_b8e1219df2c34c1d`): `HKCU\Environment\MEM0_API_KEY` + `~/.mem0/config.json` (Antigravity hooks/MCP, OpenCode, `@mem0/cli`).
+- `dsh-harness` (`key_323e02bac8554ee3`): `~/.dsh/profiles/desktop/cordis.patch.yml` (`- id: mem0`).
+- Verifikasi live kedua key: `search=200`, `cross_app=200`, `core=200`, `reflect=200`, `admin_keys=403`, `delete=403`, `other_user=403`; smoke test 5 tool MCP dengan scoped key lulus (`ALL_5_MCP_TOOLS_PASS`).
+- Master key dipertahankan hanya untuk `D:\opensource\mem0-public\.env` dan `Mem0Monitor\config.json` (fungsi admin Access Keys/Audit/Review/Context/Forget).
+
+### Bukti Backup & Restore Drill Terbaru (2026-12-24)
+
+- Arsip penuh terbaru: `/data/backups/mem0/mem0-full-20261223-033133.tar.gz` (`18,292,124` bytes, `sha256=2a68978852f4c8729929f833c92880bbf6b28cc2951897c9ecaf0073da8750de`, `12` entri, `TAR_VERIFY_OK`) + offsite Supabase `mem0/mem0-full-20261223-033133.tar.gz.enc` (`18,292,144` bytes, `sha256=5c1d07084ef2c10e2cf9dbcb4d19ea09129e0849916c4f8b490121d726a9cfc8`, `offsite=ok`).
+- Snapshot kode pra-deploy `/data/backups/mem0/pre-v12-20261224-001057`: `py_compile` 4 file lulus (`PRE_V12_PYCOMPILE_OK`).
+- Uji non-destruktif `pg_dump -Fc` + `pg_restore -l` pada database `postgres` live: `25` entri `TABLE` terbaca bersih; `public.memories = 1020`, `mem0_ext`: `audit_log=19`, `context_entries=0`, `document_chunks=0`, `documents=0`, `forget_previews=1`, `memory_validity=0`, `profile_summaries=9`, `relations=3`, `review_queue=12`, `scoped_keys=5` (3 revoked + 2 aktif).
+- Timer systemd `mem0-backup.timer` dan `mem0-prune-logs.timer` berstatus `active`.
+- Tradeoff yang sengaja tidak ditambahkan: auto-merge dreaming, LLM reranker, edge graph berbasis LLM, re-embedding kontinu, WebSocket real-time, RBAC multi-tenant kompleks, dan penambahan view desktop di luar 6 view utama.
